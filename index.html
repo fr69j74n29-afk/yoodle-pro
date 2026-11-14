@@ -184,10 +184,12 @@
   /* direct-contact safety tip (14 Oct 2026, same as yoodle.ca) */
   .safety-tip{align-self:stretch;background:#FFF6E6;border:1.5px solid #F2D49B;color:#7A5410;border-radius:14px;padding:12px 14px;margin-bottom:8px;font-size:14px;font-weight:600;line-height:1.45}
   .safety-tip b{font-weight:800;display:block;margin-bottom:4px}
+  .safety-tip p{margin:0 0 6px}
   .safety-tip ul{margin:6px 0 8px;padding-left:18px}
   .safety-tip .st-foot{display:flex;justify-content:flex-end;margin-top:4px}
   .safety-tip .st-got{background:transparent;border:1.5px solid #F2D49B;color:#7A5410;border-radius:100px;padding:5px 12px;font:inherit;font-weight:800;font-size:13px;cursor:pointer}
   .safety-mini{align-self:center;font-size:12.5px;color:var(--ink2);background:#fff;border:1px solid var(--border);padding:5px 14px;border-radius:100px;margin-bottom:8px}
+  .safety-mini .st-link{background:none;border:none;padding:0;font:inherit;font-weight:800;color:var(--idv);cursor:pointer}
   #chat .ch-ro{padding:12px;text-align:center;color:var(--ink2);background:#fff;border-top:1px solid var(--border)}
   /* profile tools */
   .tools .row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--border)}
@@ -1834,18 +1836,25 @@ function renderMessages(){
 
 /* ---------- chat ---------- */
 let chatC = null, _chatPoll = null;
-// Direct-contact safety tip (14 Oct 2026): pro side of an open help_offer chat. 'Got it' remembered per chat on this device.
-function _tipSeen(cid){ try { return (JSON.parse(localStorage.getItem('yoodle_tip_seen') || '[]') || []).includes(cid); } catch (e) { return false; } }
+// Standard chat safety card (13 Nov 2026, replaces the 14 Oct direct-contact tip): every chat except the Yoodle team thread, both sides.
+// pro.yoodle.ca has no Report in chat → Got it only. 'Got it' remembered per chat on this device (new key).
+const SAFETY_KEY = 'yoodle_safety_seen_v2';
+function _tipSeen(cid){ try { return (JSON.parse(localStorage.getItem(SAFETY_KEY) || '[]') || []).includes(cid); } catch (e) { return false; } }
 function dismissSafetyTip(){
   if (!chatC) return;
-  try { const a = JSON.parse(localStorage.getItem('yoodle_tip_seen') || '[]') || []; if (!a.includes(chatC.conversation_id)) a.push(chatC.conversation_id); localStorage.setItem('yoodle_tip_seen', JSON.stringify(a.slice(-200))); } catch (e) {}
+  try { const a = JSON.parse(localStorage.getItem(SAFETY_KEY) || '[]') || []; if (!a.includes(chatC.conversation_id)) a.push(chatC.conversation_id); localStorage.setItem(SAFETY_KEY, JSON.stringify(a.slice(-200))); } catch (e) {}
   loadChat(false);
+}
+// "get yours": close the chat and show Profile → ID verification card (shows the right state, incl. verified)
+function openIdvFromChat(){
+  closeChat(); goTab('profile');
+  setTimeout(() => { const el = $('idv-card'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 400);
 }
 function safetyTipHtml(){
   const c = chatC;
-  if (!c || !(inquiryIds.has(c.task_id) && c.applicant_id === me.id && c.task_status === 'claimed')) return '';
-  if (_tipSeen(c.conversation_id)) return '<div class="safety-mini">\u{1F6E1}\uFE0F Ask for job details before sharing contact info</div>';
-  return `<div class="safety-tip"><b>\u{1F6E1}\uFE0F ${esc(c.other_name || 'This neighbour')} contacted you directly</b>Before sharing your phone, email or address, ask about the job:<ul><li>What needs doing</li><li>Where and when</li><li>What it pays</li></ul>Keep chatting here until it feels right.<div class="st-foot"><button type="button" class="st-got" onclick="dismissSafetyTip()">Got it</button></div></div>`;
+  if (!c || teamTaskIds.has(c.task_id)) return '';
+  if (_tipSeen(c.conversation_id)) return '<div class="safety-mini">\u{1F6E1}️ Ask for ID verification or <button type="button" class="st-link" onclick="openIdvFromChat()">get yours</button></div>';
+  return '<div class="safety-tip"><b>\u{1F6E1}️ Stay safe on Yoodle</b><p>Before you agree, make sure you both understand the job and how payment will work.</p><p>Keep chatting here until it feels right. Don\'t share your phone, email or address before then.</p><p>Never send money back, buy gift cards or share verification codes.</p><div class="st-foot"><button type="button" class="st-got" onclick="dismissSafetyTip()">Got it</button></div></div>';
 }
 async function openChat(c){
   if (!c) return;
