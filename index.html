@@ -487,6 +487,7 @@
           <div class="sugg hidden" id="loc-sugg"></div>
           <div class="confirm hidden" id="loc-confirm">Is this your business address?<br><b id="loc-confirm-txt"></b>
             <div class="acts"><button class="y" id="loc-yes" type="button">Yes, that's right</button><button id="loc-no" type="button">No, I'll type it</button></div></div>
+          <input class="in" id="f-unit" autocomplete="address-line2" maxlength="20" placeholder="Unit / Suite (optional), e.g. 42" style="margin-top:8px" aria-label="Unit or suite number (optional)">
           <div class="locok hidden" id="loc-ok"></div>
           <div class="msg" id="msg-loc"></div>
         </div>
@@ -1069,8 +1070,14 @@ function renderTradeList(){
 function setLoc(l){
   loc = l; gpsPending = null;
   $('loc-confirm').classList.add('hidden'); $('loc-sugg').classList.add('hidden');
-  if (l) { $('f-loc').value = l.address; $('loc-ok').textContent = '✓ ' + l.address; $('loc-ok').classList.remove('hidden'); setMsg('msg-loc',''); }
+  if (l) { $('f-loc').value = l.address; showLocOk(); setMsg('msg-loc',''); }
   else { $('loc-ok').classList.add('hidden'); }
+}
+function showLocOk(){   // preview the full public address, unit included
+  if (!loc) return;
+  const u = fmtUnit($('f-unit').value);
+  $('loc-ok').textContent = '✓ ' + withUnit(loc.address, u === false ? '' : u);
+  $('loc-ok').classList.remove('hidden');
 }
 
 function openSetup(mode){
@@ -1119,6 +1126,8 @@ function openSetup(mode){
   // Pro listing has its own location (pros_v2); a helper joining gets their helper area as a starting point
   const src = myPro && myPro.lat != null ? { address: myPro.address, lat: myPro.lat, lng: myPro.lng }
             : { address: myProfile.helper_address, lat: myProfile.helper_lat, lng: myProfile.helper_lng };
+  const su = splitUnit(src.address);   // unit/suite lives in its own field (21 Nov 2026)
+  $('f-unit').value = su.unit; src.address = su.address;
   if (src.lat != null && src.address && /^\d/.test(String(src.address).trim())) setLoc(src);   // needs a street number (Pro Terms)
   else { setLoc(null); $('f-loc').value = src.address || ''; }
   if (tradeMode) show('v-setup');
@@ -1144,13 +1153,46 @@ function fmtAddr(it){   // full business address incl. street number (public, Pr
   return out.join(', ');
 }
 const hasNumber = it => !!(it && it.address && it.address.house_number && it.address.road);
+
+/* Unit / suite (21 Nov 2026): Nominatim has no unit numbers, so the picker dropped them.
+   The unit is typed in its own field and inserted after the street: "254 Summerfield Drive, Unit 42, Guelph, …" */
+const UNIT_WORD = /^(unit|suite|ste\.?|apt\.?|apartment|#)\s*#?\s*/i;
+function fmtUnit(v){   // '' = none, false = invalid, else "Unit 42" / "Suite 200" / "Apt 3"
+  v = String(v || '').trim().replace(/,+$/, '');
+  if (!v) return '';
+  const m = v.match(UNIT_WORD);
+  const word = !m || m[1] === '#' ? 'Unit' : /^ste/i.test(m[1]) ? 'Suite' : /^apt|^apartment/i.test(m[1]) ? 'Apt' : m[1][0].toUpperCase() + m[1].slice(1).toLowerCase();
+  const num = (m ? v.slice(m[0].length) : v).trim();
+  return /^[A-Za-z0-9-]{1,10}$/.test(num) ? word + ' ' + num.toUpperCase() : false;
+}
+function withUnit(addr, unit){
+  if (!unit) return addr;
+  const p = String(addr || '').split(', ');
+  p.splice(1, 0, unit);
+  return p.join(', ');
+}
+function splitUnit(addr){   // saved address → {address without unit, unit}
+  const p = String(addr || '').split(', ');
+  if (p.length > 1 && UNIT_WORD.test(p[1]) && fmtUnit(p[1])) { const unit = p.splice(1, 1)[0]; return { address: p.join(', '), unit }; }
+  return { address: addr || '', unit: '' };
+}
+function pullUnit(q){   // "Unit 42, 254 Summerfield Dr" / "254 Summerfield Dr #42" / "42-254 Summerfield Dr" → {q, unit}
+  let unit = '', m;
+  if ((m = q.match(/\b(unit|suite|ste\.?|apt\.?|apartment)\s*#?\s*([A-Za-z0-9-]{1,10})\b,?/i))) { unit = m[1] + ' ' + m[2]; q = q.replace(m[0], ' '); }
+  else if ((m = q.match(/#\s*([A-Za-z0-9-]{1,10})\b,?/))) { unit = m[1]; q = q.replace(m[0], ' '); }
+  else if ((m = q.match(/^\s*([A-Za-z0-9]{1,6})\s*-\s*(\d+\s)/))) { unit = m[1]; q = q.replace(m[0], m[2]); }
+  return { q: q.replace(/\s+,/g, ',').replace(/\s{2,}/g, ' ').replace(/^[\s,]+|[\s,]+$/g, ''), unit };
+}
+$('f-unit').addEventListener('input', () => { setMsg('msg-loc', ''); showLocOk(); });
 const NEED_NUMBER = 'Please enter the full business address with the street number, e.g. 25 King St W, Toronto.';
 
 let _locT = null, _locSeq = 0;
 $('f-loc').addEventListener('input', () => {
   loc = null; gpsPending = null; $('loc-ok').classList.add('hidden'); $('loc-confirm').classList.add('hidden');
   clearTimeout(_locT);
-  const q = $('f-loc').value.trim();
+  const pu = pullUnit($('f-loc').value.trim());   // a unit typed in the search moves to the Unit field
+  if (pu.unit && !$('f-unit').value.trim()) $('f-unit').value = fmtUnit(pu.unit) || pu.unit;
+  const q = pu.q;
   if (q.length < 4) { $('loc-sugg').classList.add('hidden'); return; }
   _locT = setTimeout(() => searchLoc(q), 450);   // Nominatim: max ~1 request/second
 });
@@ -1209,6 +1251,8 @@ $('btn-save').onclick = async () => {
   if ($('f-biz').value.trim().length < 2) return fail('Please add your business name.', $('f-biz'));
   if (gpsPending) return fail('Please confirm your GPS address first.', $('loc-confirm'));
   if (!loc) return fail($('fs-where').classList.contains('hidden') ? 'Please update your full business address in Profile first.' : 'Please pick your street or neighbourhood from the suggestions.', $('f-loc'));
+  const unit = fmtUnit($('f-unit').value);
+  if (unit === false) return fail('Please enter just the unit or suite number, e.g. 42 or Suite 200 — or leave it empty.', $('f-unit'));
   // licence is optional (Roman, 10 Oct) — but if they start it, the number is needed
   if (($('f-lbody').value || $('f-ltype').value.trim()) && !$('f-lnum').value.trim())
     return fail('Add your licence number, or leave the licence section empty.', $('f-lnum'));
@@ -1229,7 +1273,7 @@ $('btn-save').onclick = async () => {
   // Pro listing is separate from the helper listing (pros_v2): the RPC saves location/bio/expiry on pro_profiles
   const { error: e1 } = await sb.rpc('upsert_my_pro_profile', {
     p_trades: [...sel], p_business_name: $('f-biz').value.trim(), p_radius: +$('f-radius').value,
-    p_address: loc.address, p_lat: loc.lat, p_lng: loc.lng, p_bio: $('f-bio').value.trim() || null,
+    p_address: withUnit(loc.address, unit), p_lat: loc.lat, p_lng: loc.lng, p_bio: $('f-bio').value.trim() || null,
     p_licence_type: $('f-ltype').value.trim() || null, p_licence_body: $('f-lbody').value || null,
     p_licence_number: $('f-lnum').value.trim() || null, p_insurer: $('f-ins').value.trim() || null,
     p_insurance_expires: $('f-insexp').value || null,
