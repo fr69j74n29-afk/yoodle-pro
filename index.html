@@ -727,8 +727,8 @@
     <h2 id="plus-title">What do you need?</h2>
     <p class="sub">Hire a helper or a subcontractor, or offer your own days to other trades. Free for Pros.</p>
     <div class="plus-gh first">Hire help</div>
-    <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow</span></span></button>
-    <button type="button" class="kind-btn subs" id="kind-subs"><span class="e">👷</span><span><b>Subcontractors available <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
+    <button type="button" class="kind-btn now hidden" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow</span></span></button>
+    <button type="button" class="kind-btn subs hidden" id="kind-subs"><span class="e">👷</span><span><b><span id="kind-subs-t">Subcontractors available</span> <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
     <button type="button" class="kind-btn" data-kind="day_help"><span class="e">🧰</span><span><b>Day help</b><span class="d">A one-off job — a helper for a day</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">🕐</span><span><b>Part-time <span class="soon">Coming soon</span></b><span class="d">Regular hours each week</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">💼</span><span><b>Full-time <span class="soon">Coming soon</span></b><span class="d">A full-time hire</span></span></button>
@@ -783,7 +783,7 @@
   <div class="sheet tall">
     <button class="x" id="sub-close" type="button" aria-label="Close">×</button>
     <div id="sub-list-v">
-      <h2 id="sub-title">👷 Subcontractors available</h2>
+      <h2 id="sub-title">👷 Subcontractors</h2>
       <p class="sub" id="sub-sub">Trades and crews near you. Tap Request to message them.</p>
       <div class="sub-chips" id="sub-chips"></div>
       <div id="sub-list"></div>
@@ -1980,8 +1980,10 @@ async function assignHelper(t, appId, uid, nm, b){
 $('act-plus').onclick = async () => {
   if (myPro && myPro.status === 'suspended') return toast('Your Pro listing is suspended. Contact support@yoodle.ca.');
   if (!_postsAt) await loadPosts();
+  // Available now / Subcontractors show only when someone is available, so load both counts first
+  // (cached 60 s; wait at most 1.5 s so the menu never hangs) — the options don't pop in under a finger
+  await Promise.race([Promise.all([rtwCount(), subCount()]), new Promise(r => setTimeout(r, 1500))]);
   $('plus-sheet').classList.add('open');
-  rtwCount(); subCount();
 };
 $('plus-close').onclick = () => $('plus-sheet').classList.remove('open');
 document.querySelectorAll('#plus-sheet .kind-btn[data-kind]').forEach(b => b.onclick = () => {
@@ -2018,10 +2020,11 @@ async function rtwCount(){
   const n = $('kind-now-n'), d = $('kind-now-d');
   try {
     const rows = await loadRtw();
+    // the option shows only when someone is ready nearby (Roman, 26 Nov 2026)
+    $('kind-now').classList.toggle('hidden', !rows.length);
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-    d.textContent = rows.length ? 'Ready to work today or tomorrow'
-      : 'No one ready near you right now — post Day help instead';
-  } catch(_) { n.classList.add('hidden'); }
+    d.textContent = 'Ready to work today or tomorrow';
+  } catch(_) { $('kind-now').classList.add('hidden'); }
 }
 const rtwWhen = h => h.today && h.tomorrow ? 'Ready today & tomorrow' : h.today ? 'Ready today' : 'Ready tomorrow';
 const rtwFirst = h => String(h.name || 'Helper').trim().split(/\s+/)[0];
@@ -2262,9 +2265,10 @@ async function subCount(){
   const n = $('kind-subs-n'), d = $('kind-subs-d');
   try {
     const rows = await loadSubs();
+    // the option shows only when there are offers nearby (Roman, 26 Nov 2026)
+    $('kind-subs').classList.toggle('hidden', !rows.length);
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-    d.textContent = rows.length ? 'Trades and crews offering their days' : 'No offers near you yet — check back soon';
-  } catch(_) { n.classList.add('hidden'); }
+  } catch(_) { $('kind-subs').classList.add('hidden'); }
 }
 function renderSubChips(){
   const cnt = {}; subRows.forEach(o => cnt[o.trade] = (cnt[o.trade] || 0) + 1);
@@ -2277,6 +2281,7 @@ function renderSubChips(){
 }
 function renderSubs(){
   const box = $('sub-list');
+  $('sub-title').textContent = subRows.length ? '👷 Subcontractors available' : '👷 Subcontractors';
   if (!subRows.length) {
     $('sub-chips').innerHTML = '';
     box.innerHTML = `<div class="empty"><div class="big">👷</div><b>No subcontract offers near you yet</b><br>When a trade or crew within ${rtwKm()} km offers their days, they show up here.<div style="margin-top:12px"><button type="button" class="smallbtn pri" id="sub-own">Offer my own days</button></div></div>`;
@@ -2303,6 +2308,7 @@ function renderSubs(){
 async function openSubs(){
   $('plus-sheet').classList.remove('open');
   $('sub-list-v').classList.remove('hidden'); $('sub-msg-v').classList.add('hidden');
+  $('sub-title').textContent = '👷 Subcontractors';
   $('sub-sub').textContent = `Trades and crews within ${rtwKm()} km of your business. Tap Request to message them.`;
   $('sub-chips').innerHTML = ''; $('sub-list').innerHTML = '<div class="empty">Loading…</div>';
   $('sub-sheet').classList.add('open');
