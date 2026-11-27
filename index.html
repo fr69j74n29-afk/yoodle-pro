@@ -754,10 +754,12 @@
       <div class="field"><label class="f" for="off-from">Available from</label><input class="in px-date" type="date" id="off-from"></div>
       <div class="field"><label class="f" for="off-to">Until</label><input class="in px-date" type="date" id="off-to"></div>
     </div>
-    <div class="field"><label class="f" for="off-rate" id="off-rate-l">Day rate ($, labour only, + HST)</label>
+    <div class="field"><label class="f">Price</label>
+      <div class="off-tb" id="off-price"><button type="button" class="tbtn" data-pr="set">Set a day rate</button><button type="button" class="tbtn" data-pr="ask">Price on request</button></div>
+      <div id="off-rate-f" style="margin-top:10px"><label class="f" for="off-rate" id="off-rate-l">Day rate ($, labour only, + HST)</label>
       <input class="in" id="off-rate" type="number" inputmode="decimal" min="1" max="50000" step="1" placeholder="1200">
-      <div class="off-tb" id="off-basis" style="margin-top:8px"><button type="button" class="tbtn" data-b="crew">Whole crew</button><button type="button" class="tbtn" data-b="person">Per person</button></div>
-      <p class="off-hint">8-hour day. Materials come from the contractor.</p></div>
+      <div class="off-tb" id="off-basis" style="margin-top:8px"><button type="button" class="tbtn" data-b="crew">Whole crew</button><button type="button" class="tbtn" data-b="person">Per person</button></div></div>
+      <p class="off-hint" id="off-price-h">8-hour day. Materials come from the contractor.</p></div>
     <div class="off-total hidden" id="off-total"><span id="off-total-l"></span><span id="off-total-v"></span></div>
     <div class="field"><label class="f">Included</label><div class="off-chk">
       <label class="chk"><input type="checkbox" id="off-tools" checked><span>Own hand tools</span></label>
@@ -2113,7 +2115,9 @@ $('post-close').onclick = () => $('post-sheet').classList.remove('open');
 const OFF_PAY = { on_completion: 'Pay when done', net7: 'Pay in 7 days', net14: 'Pay in 14 days' };
 const OFF_MAX_DAYS = 60;
 let myOffers = [], subRows = [], subAt = 0, subTrade = null, subTo = null;
-let offEdit = null, offKind = 'crew', offCrew = 3, offBasis = 'crew', offPay = 'net7';
+let offEdit = null, offKind = 'crew', offCrew = 3, offBasis = 'crew', offPay = 'net7', offPrice = 'set';
+// day_rate null = "Price on request" (Roman, 26 Nov 2026: some subs don't list a price)
+const offPrice$ = o => o.day_rate == null ? 'Price on request' : money(o.day_rate) + offPer(o);
 const todayYmd = () => pxYmd(new Date());
 const ymdAdd = n => { const d = new Date(); d.setDate(d.getDate() + n); return pxYmd(d); };
 const offDay = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
@@ -2140,7 +2144,7 @@ function offerPostHtml(o){
   const pill = live ? `<span class="pill open">Open · until ${esc(offDay(o.available_to).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }))}</span>`
     : o.status === 'cancelled' ? '<span class="pill done">Cancelled</span>' : '<span class="pill done">Ended</span>';
   const pend = live && myPro && myPro.status === 'pending' ? '<span class="pill pend">Shows once you’re approved</span>' : '';
-  const meta = [money(o.day_rate) + offPer(o), offRange(o), OFF_PAY[o.pay_terms]].filter(Boolean).join(' · ');
+  const meta = [offPrice$(o), offRange(o), OFF_PAY[o.pay_terms]].filter(Boolean).join(' · ');
   const acts = live ? `<div class="pacts"><button type="button" class="smallbtn" data-act="oedit" data-oid="${esc(o.id)}">Edit</button>`
     + `<button type="button" class="smallbtn" data-act="ocancel" data-oid="${esc(o.id)}">Cancel</button></div>` : '';
   return `<div class="post"><div class="ptop"><span class="pill act">${o.kind === 'crew' ? 'Crew offer' : 'Subcontract offer'}</span>${pill}${pend}</div>
@@ -2162,8 +2166,11 @@ function offPaint(){
   $('off-cn').textContent = offCrew;
   $('off-basis').querySelectorAll('.tbtn').forEach(x => x.classList.toggle('on', x.dataset.b === offBasis));
   $('off-pay').querySelectorAll('.tbtn').forEach(x => x.classList.toggle('on', x.dataset.p === offPay));
+  $('off-price').querySelectorAll('.tbtn').forEach(x => x.classList.toggle('on', x.dataset.pr === offPrice));
+  $('off-rate-f').classList.toggle('hidden', offPrice === 'ask');
+  $('off-price-h').textContent = offPrice === 'ask' ? 'Pros send you a request and you reply with your price. Materials come from the contractor.' : '8-hour day. Materials come from the contractor.';
   const rate = Number($('off-rate').value), a = $('off-from').value, z = $('off-to').value;
-  const ok = rate > 0 && a && z && z >= a;
+  const ok = offPrice === 'set' && rate > 0 && a && z && z >= a;
   $('off-total').classList.toggle('hidden', !ok);
   if (ok) {
     const days = offDays(a, z), mult = offKind === 'crew' && offBasis === 'person' ? offCrew : 1;
@@ -2175,6 +2182,7 @@ function openOffer(kind, o){
   if (!myPro || !(myPro.trades || []).length) return toast('Add your trade on your Pro profile first.');
   offKind = kind; offEdit = o || null;
   offCrew = o ? Math.max(2, o.crew_size) : 3; offBasis = o ? o.rate_basis : 'crew'; offPay = o ? o.pay_terms : 'net7';
+  offPrice = o && o.day_rate == null ? 'ask' : 'set';
   if (kind === 'solo') { offCrew = 1; offBasis = 'person'; }
   const crew = kind === 'crew';
   $('off-title').textContent = (o ? 'Edit: ' : '') + (crew ? 'Offer my crew' : 'Offer myself');
@@ -2194,7 +2202,7 @@ function openOffer(kind, o){
   ['off-from', 'off-to'].forEach(id => { $(id).min = lo; $(id).max = hi; });
   $('off-from').value = o ? o.available_from : ymdAdd(1);
   $('off-to').value = o ? o.available_to : ymdAdd(crew ? 3 : 1);
-  $('off-rate').value = o ? Math.round(o.day_rate) : '';
+  $('off-rate').value = o && o.day_rate != null ? Math.round(o.day_rate) : '';
   $('off-tools').checked = o ? o.own_tools : true; $('off-trans').checked = o ? o.own_transport : true;
   $('off-power').checked = o ? o.power_tools : false;
   $('off-wsib').checked = o ? o.wsib_on_file : false; $('off-ins').checked = o ? o.insured : false;
@@ -2214,6 +2222,7 @@ $('off-close').onclick = () => $('off-sheet').classList.remove('open');
 $('off-cminus').onclick = () => { offCrew = Math.max(2, offCrew - 1); offPaint(); };
 $('off-cplus').onclick = () => { offCrew = Math.min(20, offCrew + 1); offPaint(); };
 $('off-basis').querySelectorAll('.tbtn').forEach(b => b.onclick = () => { offBasis = b.dataset.b; offPaint(); });
+$('off-price').querySelectorAll('.tbtn').forEach(b => b.onclick = () => { offPrice = b.dataset.pr; offPaint(); });
 $('off-pay').querySelectorAll('.tbtn').forEach(b => b.onclick = () => { offPay = b.dataset.p; offPaint(); });
 ['off-rate', 'off-from', 'off-to'].forEach(id => $(id).addEventListener('input', offPaint));
 $('off-from').addEventListener('change', () => { if ($('off-to').value < $('off-from').value) $('off-to').value = $('off-from').value; offPaint(); });
@@ -2225,11 +2234,11 @@ $('off-go').onclick = async () => {
   if (a < lo) return setMsg('msg-off', 'The first day can’t be in the past.', 'err');
   if (z < a) return setMsg('msg-off', '“Until” must be on or after the first day.', 'err');
   if (z > hi) return setMsg('msg-off', `You can offer days up to ${OFF_MAX_DAYS} days ahead.`, 'err');
-  if (!(rate > 0) || rate > 50000) return setMsg('msg-off', 'Enter your day rate.', 'err');
+  if (offPrice === 'set' && (!(rate > 0) || rate > 50000)) return setMsg('msg-off', 'Enter your day rate, or pick Price on request.', 'err');
   b.disabled = true; setMsg('msg-off', 'Saving…');
   const { error } = await sb.rpc('save_my_subcontract_offer', {
     p_id: offEdit ? offEdit.id : null, p_kind: offKind, p_crew_size: offKind === 'crew' ? offCrew : 1,
-    p_from: a, p_to: z, p_day_rate: Math.round(rate * 100) / 100, p_rate_basis: offKind === 'crew' ? offBasis : 'person',
+    p_from: a, p_to: z, p_day_rate: offPrice === 'ask' ? null : Math.round(rate * 100) / 100, p_rate_basis: offKind === 'crew' ? offBasis : 'person',
     p_own_tools: $('off-tools').checked, p_own_transport: $('off-trans').checked, p_power_tools: $('off-power').checked,
     p_pay_terms: offPay, p_wsib: $('off-wsib').checked, p_insured: $('off-ins').checked, p_note: $('off-note').value.trim() || null,
     p_trade: $('off-trade').value
@@ -2299,7 +2308,7 @@ function renderSubs(){
       idvIds.has(o.profile_id) ? '<span class="tag idv">✓ ID verified</span>' : ''].join('');
     const nt = [inc ? inc.charAt(0).toUpperCase() + inc.slice(1) + '.' : '', o.note || ''].filter(Boolean).join(' ');
     return `<div class="sco"><div class="h"><div><div class="t">${offIcon(o)} ${esc(offTitle(o))}</div><div class="biz">${esc(who)} · ${esc(km)}</div></div>
-      <div class="pr">${esc(money(o.day_rate))}<small>${esc(offPer(o))}</small></div></div>
+      <div class="pr">${o.day_rate == null ? '<span style="font-size:14px">Price on request</span>' : esc(money(o.day_rate)) + '<small>' + esc(offPer(o)) + '</small>'}</div></div>
       <div class="tags">${tags}</div>${nt ? `<p class="nt">${esc(nt)}</p>` : ''}
       <button type="button" class="smallbtn pri" data-o="${esc(o.id)}">${o.kind === 'crew' ? 'Request this crew' : 'Request'}</button></div>`;
   }).join('');
@@ -2322,8 +2331,8 @@ function subCompose(o){
   const biz = (myPro && myPro.business_name) || '';
   const me1 = String((myProfile && myProfile.name) || '').trim().split(/\s+/)[0];
   $('sub-msg-title').textContent = o.kind === 'crew' ? 'Request this crew' : 'Request ' + first;
-  $('sub-msg-sub').textContent = `${offIcon(o)} ${offTitle(o)} · ${offRange(o)} · ${money(o.day_rate)}${offPer(o)}`;
-  $('sub-text').value = `Hi ${first}, ${me1 ? "I'm " + me1 + (biz ? ' from ' + biz : '') : (biz ? 'this is ' + biz : 'hi')}. I saw your offer (${offTitle(o)}, ${offRange(o)}, ${money(o.day_rate)}${offPer(o)}). I'd like to book:\n\nDays: \nSite address: \nStart time: \nScope: \n\nAre you available?`;
+  $('sub-msg-sub').textContent = `${offIcon(o)} ${offTitle(o)} · ${offRange(o)} · ${offPrice$(o)}`;
+  $('sub-text').value = `Hi ${first}, ${me1 ? "I'm " + me1 + (biz ? ' from ' + biz : '') : (biz ? 'this is ' + biz : 'hi')}. I saw your offer (${offTitle(o)}, ${offRange(o)}, ${o.day_rate == null ? 'price on request' : offPrice$(o)}). I'd like to book:\n\nDays: \nSite address: \nStart time: \nScope: \n\n${o.day_rate == null ? 'What would your price be? ' : ''}Are you available?`;
   setMsg('msg-sub', ''); $('sub-send').disabled = false;
   $('sub-list-v').classList.add('hidden'); $('sub-msg-v').classList.remove('hidden');
   try { $('sub-text').focus({ preventScroll: true }); } catch(_) {}
