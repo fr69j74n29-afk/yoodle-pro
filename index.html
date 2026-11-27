@@ -338,6 +338,35 @@
   .rtw-h .idv{display:inline-block;font-size:12px;font-weight:800;color:#2563EB;background:#EAF1FD;border-radius:999px;padding:2px 8px;margin:6px 0 0 4px}
   .rtw-h .bio{font-size:13.5px;color:var(--ink2);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .rtw-h .smallbtn{flex:0 0 auto;align-self:center}
+  /* Subcontract offers (26 Nov 2026) */
+  .plus-gh{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+  .plus-gh.first{margin-top:2px}
+  .kind-btn.subs{border-color:#BFD3F6;background:#F5F9FF}
+  .kind-btn .cnt.blue{color:#1F5FAD;background:#E8F0FB}
+  .sub-chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
+  .sub-chips button{flex:0 0 auto;border:1.5px solid var(--border);background:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;font-size:13.5px;color:var(--ink2);cursor:pointer}
+  .sub-chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+  .sub-chips em{font-style:normal;opacity:.7;margin-left:4px}
+  .sco{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 0 10px}
+  .sco .h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+  .sco .t{font-weight:800;font-size:16px}
+  .sco .biz{font-size:13px;color:var(--ink2)}
+  .sco .pr{font-weight:900;color:var(--accent-d);text-align:right;white-space:nowrap}
+  .sco .pr small{display:block;font-weight:700;color:var(--muted);font-size:11.5px}
+  .sco .tags{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+  .sco .tag{font-size:12px;font-weight:800;padding:3px 8px;border-radius:999px;background:var(--bg);color:var(--ink2)}
+  .sco .tag.ok{background:#E3F5EC;color:var(--ok)}
+  .sco .tag.idv{background:#EAF1FD;color:#2563EB}
+  .sco .nt{font-size:13.5px;color:var(--ink2);margin:0 0 10px;word-break:break-word}
+  .off-step{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+  .off-step button{width:52px;border:0;background:var(--bg);font:inherit;font-weight:900;font-size:22px;padding:10px 0;cursor:pointer;color:var(--ink)}
+  .off-step span{flex:1;text-align:center;font-weight:900;font-size:18px}
+  .off-ro{background:var(--bg);color:var(--ink2)}
+  .off-tb{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px}
+  .off-total{display:flex;justify-content:space-between;background:var(--bg);border-radius:12px;padding:10px 14px;font-weight:800;font-size:14.5px;margin:0 0 12px}
+  .off-total span:last-child{color:var(--accent-d)}
+  .off-hint{color:var(--muted);font-size:13px;margin:6px 0 0}
+  .off-chk{display:flex;flex-direction:column;gap:8px}
   .apl{border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 10px}
   .apl .top{display:flex;gap:10px;align-items:center}
   .apl .av{width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
@@ -590,7 +619,7 @@
 <nav class="bnav hidden" id="bnav"><div class="in-wrap">
   <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Map</button>
   <button type="button" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activity</button>
-  <button type="button" class="nav-plus" id="act-plus" aria-label="Hire help" title="Hire help"><span class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span></button>
+  <button type="button" class="nav-plus" id="act-plus" aria-label="Hire or offer" title="Hire or offer"><span class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span></button>
   <button type="button" data-tab="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages<span class="badge hidden" id="msg-badge"></span></button>
   <button type="button" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</button>
 </div></nav>
@@ -695,12 +724,79 @@
 <div class="scrim" id="plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">
   <div class="sheet">
     <button class="x" id="plus-close" type="button" aria-label="Close">×</button>
-    <h2 id="plus-title">Hire help</h2>
-    <p class="sub">Message a helper who is ready now, or post a job that shows as a pin on the Yoodle map. Free for Pros.</p>
+    <h2 id="plus-title">What do you need?</h2>
+    <p class="sub">Hire a helper or a subcontractor, or offer your own days to other trades. Free for Pros.</p>
+    <div class="plus-gh first">Hire help</div>
     <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow — message them directly</span></span></button>
+    <button type="button" class="kind-btn subs" id="kind-subs"><span class="e">👷</span><span><b>Subcontractors available <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
     <button type="button" class="kind-btn" data-kind="day_help"><span class="e">🧰</span><span><b>Day help</b><span class="d">A one-off job — a helper for a day</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">🕐</span><span><b>Part-time <span class="soon">Coming soon</span></b><span class="d">Regular hours each week</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">💼</span><span><b>Full-time <span class="soon">Coming soon</span></b><span class="d">A full-time hire</span></span></button>
+    <div class="plus-gh">Offer subcontract work</div>
+    <button type="button" class="kind-btn" data-offer="solo"><span class="e">🙋</span><span><b>Just me</b><span class="d">Offer yourself to other trades for set days</span></span></button>
+    <button type="button" class="kind-btn" data-offer="crew"><span class="e">👷</span><span><b>My crew</b><span class="d">Offer your crew — e.g. 3 framers for 3 days</span></span></button>
+  </div>
+</div>
+
+<!-- ===== Subcontract offer form: Just me / My crew (26 Nov 2026) ===== -->
+<div class="scrim" id="off-sheet" role="dialog" aria-modal="true" aria-labelledby="off-title">
+  <div class="sheet tall">
+    <button class="x" id="off-close" type="button" aria-label="Close">×</button>
+    <h2 id="off-title">Offer my crew</h2>
+    <p class="sub">Other Pros near you see this in ＋ → Subcontractors available and send you a request. It never shows on yoodle.ca. The work is a subcontract between your business and theirs.</p>
+    <div class="row2">
+      <div class="field"><label class="f">Trade</label><div class="in off-ro" id="off-trade"></div><p class="off-hint">From your Pro profile</p></div>
+      <div class="field" id="off-crew-f"><label class="f">Crew size</label>
+        <div class="off-step"><button type="button" id="off-cminus" aria-label="Fewer">−</button><span id="off-cn">3</span><button type="button" id="off-cplus" aria-label="More">＋</button></div>
+        <p class="off-hint">Including you</p></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label class="f" for="off-from">Available from</label><input class="in px-date" type="date" id="off-from"></div>
+      <div class="field"><label class="f" for="off-to">Until</label><input class="in px-date" type="date" id="off-to"></div>
+    </div>
+    <div class="field"><label class="f" for="off-rate" id="off-rate-l">Day rate ($, labour only, + HST)</label>
+      <input class="in" id="off-rate" type="number" inputmode="decimal" min="1" max="50000" step="1" placeholder="1200">
+      <div class="off-tb" id="off-basis" style="margin-top:8px"><button type="button" class="tbtn" data-b="crew">Whole crew</button><button type="button" class="tbtn" data-b="person">Per person</button></div>
+      <p class="off-hint">8-hour day. Materials come from the contractor.</p></div>
+    <div class="off-total hidden" id="off-total"><span id="off-total-l"></span><span id="off-total-v"></span></div>
+    <div class="field"><label class="f">Included</label><div class="off-chk">
+      <label class="chk"><input type="checkbox" id="off-tools" checked><span>Own hand tools</span></label>
+      <label class="chk"><input type="checkbox" id="off-trans" checked><span>Own transport</span></label>
+      <label class="chk"><input type="checkbox" id="off-power"><span>Power tools / equipment</span></label></div></div>
+    <div class="field"><label class="f">Payment terms</label>
+      <div class="off-tb" id="off-pay"><button type="button" class="tbtn" data-p="on_completion">When done</button><button type="button" class="tbtn" data-p="net7">7 days</button><button type="button" class="tbtn" data-p="net14">14 days</button></div></div>
+    <div class="field"><label class="f">On file</label><div class="off-chk">
+      <label class="chk"><input type="checkbox" id="off-wsib"><span>WSIB clearance certificate</span></label>
+      <label class="chk"><input type="checkbox" id="off-ins"><span>Liability insurance</span></label></div>
+      <p class="off-hint">Shown as ✓ on your offer. Be ready to share the certificate in chat when asked.</p></div>
+    <div class="field"><label class="f" for="off-note">Anything else? <span class="muted" style="font-weight:600">(optional)</span></label>
+      <textarea class="in" id="off-note" maxlength="300" placeholder="e.g. Residential framing, 2-storey max, within 40 km"></textarea></div>
+    <p class="off-hint hidden" id="off-pend" style="margin:0 0 10px">⏳ Your Pro profile is waiting for approval. You can post now — other Pros see your offer once you're approved.</p>
+    <button class="btn btn-primary" id="off-go" type="button">Post offer</button>
+    <p class="off-hint" style="text-align:center">Comes down after your last available day. Counts toward your 10 open posts.</p>
+    <div class="msg" id="msg-off"></div>
+  </div>
+</div>
+
+<!-- ===== Subcontractors available: other pros' offers (26 Nov 2026) ===== -->
+<div class="scrim" id="sub-sheet" role="dialog" aria-modal="true" aria-labelledby="sub-title">
+  <div class="sheet tall">
+    <button class="x" id="sub-close" type="button" aria-label="Close">×</button>
+    <div id="sub-list-v">
+      <h2 id="sub-title">👷 Subcontractors available</h2>
+      <p class="sub" id="sub-sub">Trades and crews near you. Tap Request to message them.</p>
+      <div class="sub-chips" id="sub-chips"></div>
+      <div id="sub-list"></div>
+    </div>
+    <div id="sub-msg-v" class="hidden">
+      <h2 id="sub-msg-title">Request</h2>
+      <p class="sub" id="sub-msg-sub"></p>
+      <div class="field"><label class="f" for="sub-text">Your message</label>
+        <textarea class="in" id="sub-text" maxlength="1000" style="min-height:190px"></textarea></div>
+      <button class="btn btn-primary" id="sub-send" type="button">Send request</button>
+      <button class="btn btn-ghost" id="sub-back" type="button" style="margin-top:8px">Back to the list</button>
+      <div class="msg" id="msg-sub"></div>
+    </div>
   </div>
 </div>
 
@@ -1016,8 +1112,8 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
-  setNav(false); $('chat').classList.add('hidden'); clearInterval(_chatPoll); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; myPosts = []; postApps = {}; postDoers = {};
-  ['plus-sheet','post-sheet','rev-sheet','rtw-sheet'].forEach(id => $(id).classList.remove('open'));
+  setNav(false); $('chat').classList.add('hidden'); clearInterval(_chatPoll); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; myPosts = []; postApps = {}; postDoers = {}; myOffers = []; subRows = []; subAt = 0;
+  ['plus-sheet','post-sheet','rev-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
 /* ---------- helpers ---------- */
@@ -1718,10 +1814,11 @@ function pxFields(){
 
 async function loadPosts(){
   _postsAt = Date.now();
+  const offP = loadOffers();   // subcontract offers (26 Nov 2026) show in Your posts too
   const { data, error } = await sb.from('tasks')
     .select('id,title,description,price,category,address,lat,lng,status,doer_id,expires_at,created_at,completed_at,cancelled_at,hire_kind')
     .eq('poster_id', me.id).not('hire_kind', 'is', null).order('created_at', { ascending: false }).limit(50);
-  if (error) { console.warn('loadPosts', error); _postsErr = true; renderPosts(); return; }
+  if (error) { console.warn('loadPosts', error); _postsErr = true; await offP; renderPosts(); return; }
   _postsErr = false;
   const cut = Date.now() - 30 * 864e5;   // closed posts stay visible for 30 days
   myPosts = (data || []).filter(t => t.status === 'open' || t.status === 'claimed'
@@ -1733,7 +1830,8 @@ async function loadPosts(){
     openIds.length ? sb.from('applications').select('task_id').in('task_id', openIds).eq('status', 'pending')
       .then(({ data }) => (data || []).forEach(a => postApps[a.task_id] = (postApps[a.task_id] || 0) + 1)) : null,
     doerIds.length ? sb.from('profiles').select('id,name').in('id', doerIds)
-      .then(({ data }) => (data || []).forEach(p => postDoers[p.id] = p.name)) : null
+      .then(({ data }) => (data || []).forEach(p => postDoers[p.id] = p.name)) : null,
+    offP
   ]);
   if (currentTab === 'activity') renderPosts();
 }
@@ -1742,8 +1840,8 @@ function refreshActivity(){ loadPosts(); loadConvs(); }   // the one refresh for
 function renderPosts(){
   const box = $('posts-list');
   if (_postsErr && !myPosts.length) { box.innerHTML = '<div class="empty">Couldn’t load your posts. <button type="button" class="smallbtn" id="posts-retry">Try again</button></div>'; $('posts-retry').onclick = loadPosts; return; }
-  if (!myPosts.length) { box.innerHTML = '<div class="empty"><div class="big">🧰</div><b>Need a hand on a job?</b><br>Tap <b>＋</b> to post Day help. Helpers near the job see it on the Yoodle map.</div>'; return; }
-  box.innerHTML = myPosts.map(t => {
+  if (!myPosts.length && !myOffers.length) { box.innerHTML = '<div class="empty"><div class="big">🧰</div><b>Need a hand on a job?</b><br>Tap <b>＋</b> to post Day help — helpers near the job see it on the Yoodle map. Or offer your own days to other trades.</div>'; return; }
+  box.innerHTML = myOffers.map(offerPostHtml).join('') + myPosts.map(t => {
     const st = postState(t), n = postApps[t.id] || 0, left = postLeft(t), sw = splitWhen(t.description);
     const pill = st === 'open' ? `<span class="pill open">Open · ${left <= 1 ? 'last day' : left + 'd left'}</span>`
       : st === 'claimed' ? `<span class="pill act">Assigned to ${esc((postDoers[t.doer_id] || 'a helper').split(' ')[0])}</span>`
@@ -1774,6 +1872,7 @@ function armTap(b, label, fn){
 }
 $('posts-list').addEventListener('click', e => {
   const b = e.target.closest('button[data-act]'); if (!b || b.disabled) return;
+  if (b.dataset.oid) return offerAct(b);   // subcontract offer card
   const t = myPosts.find(x => x.id === b.dataset.id); if (!t) return;
   const a = b.dataset.act;
   if (a === 'review') openReview(t);
@@ -1882,12 +1981,12 @@ $('act-plus').onclick = async () => {
   if (myPro && myPro.status === 'suspended') return toast('Your Pro listing is suspended. Contact support@yoodle.ca.');
   if (!_postsAt) await loadPosts();
   $('plus-sheet').classList.add('open');
-  rtwCount();
+  rtwCount(); subCount();
 };
 $('plus-close').onclick = () => $('plus-sheet').classList.remove('open');
 document.querySelectorAll('#plus-sheet .kind-btn[data-kind]').forEach(b => b.onclick = () => {
   // the 10-open-posts cap applies to posts only (Available now is just messaging)
-  if (myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
+  if (openPostCount() >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
   $('plus-sheet').classList.remove('open'); openPost(b.dataset.kind, null);
 });
 
@@ -1931,7 +2030,7 @@ function renderRtw(){
   if (!rtwRows.length) {
     box.innerHTML = `<div class="empty"><div class="big">⚡</div><b>No one is ready near you right now</b><br>Helpers turn this on for today or tomorrow. Check back later, or post Day help and nearby helpers can tap I'm Interested.<div style="margin-top:12px"><button type="button" class="smallbtn pri" id="rtw-post">Post Day help</button></div></div>`;
     $('rtw-post').onclick = () => { $('rtw-sheet').classList.remove('open');
-      if (myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
+      if (openPostCount() >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
       openPost('day_help', null); };
     return;
   }
@@ -1998,6 +2097,249 @@ $('rtw-send').onclick = async () => {
   loadConvs();
 };
 $('post-close').onclick = () => $('post-sheet').classList.remove('open');
+
+/* ---------- Subcontract offers (26 Nov 2026, Roman) ----------
+   A pro offers themselves ("Just me") or their crew to OTHER pros for set days — a subcontract between two businesses.
+   Pro app only, never on yoodle.ca: own table public.subcontract_offers, which yoodle.ca never reads (Hire help posts
+   still go to yoodle.ca as job pins). Writes: save_my_subcontract_offer / cancel_my_subcontract_offer (trade = the
+   pro's one trade, dates today…60 days out, 10-open cap shared with Hire help posts, banned words). Others' offers:
+   get_subcontract_offers_near() — approved + visible pros only, around my business address, my travel radius (5–50 km,
+   same as Available now). Pending pros may post; their offer shows once approved. Request = the Available now flow:
+   help_offer task (poster = me, doer = the sub, claimed) + create_conversation + first message, so it lands in the
+   sub's Activity → Requests for you and in both Messages. Free for all pros. WSIB / insurance are self-declared. */
+const OFF_PAY = { on_completion: 'Pay when done', net7: 'Pay in 7 days', net14: 'Pay in 14 days' };
+const OFF_MAX_DAYS = 60;
+let myOffers = [], subRows = [], subAt = 0, subTrade = null, subTo = null;
+let offEdit = null, offKind = 'crew', offCrew = 3, offBasis = 'crew', offPay = 'net7';
+const todayYmd = () => pxYmd(new Date());
+const ymdAdd = n => { const d = new Date(); d.setDate(d.getDate() + n); return pxYmd(d); };
+const offDay = s => { const [y, m, d] = String(s).split('-').map(Number); return new Date(y, m - 1, d); };
+const offDays = (a, b) => Math.round((offDay(b) - offDay(a)) / 864e5) + 1;
+const offLive = o => o.status === 'open' && o.available_to >= todayYmd();
+const openPostCount = () => myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length + myOffers.filter(offLive).length;
+const offRange = o => { const f = s => offDay(s).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+  return o.available_from === o.available_to ? f(o.available_from) : f(o.available_from) + ' – ' + f(o.available_to); };
+const tradeOnly = k => { const t = TRADES.find(x => x.key === k); return t ? t.label : k; };
+const offTitle = o => o.kind === 'crew' ? `${tradeOnly(o.trade)} crew of ${o.crew_size}` : tradeOnly(o.trade);
+const offIcon = o => o.kind === 'crew' ? '👷' : '🙋';
+const money = v => '$' + Number(v).toLocaleString('en-CA', { maximumFractionDigits: 2 });
+const offPer = o => o.kind === 'crew' ? (o.rate_basis === 'person' ? '/day, per person' : '/day, whole crew') : '/day';
+
+async function loadOffers(){
+  const { data, error } = await sb.from('subcontract_offers').select('*').eq('profile_id', me.id)
+    .order('created_at', { ascending: false }).limit(50);
+  if (error) { console.warn('[offers] mine', error.message); return; }
+  const cut = pxYmd(new Date(Date.now() - 30 * 864e5));   // ended / cancelled offers stay visible for 30 days
+  myOffers = (data || []).filter(o => offLive(o) || (o.status === 'open' ? o.available_to : String(o.updated_at).slice(0, 10)) >= cut);
+}
+function offerPostHtml(o){
+  const live = offLive(o);
+  const pill = live ? `<span class="pill open">Open · until ${esc(offDay(o.available_to).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }))}</span>`
+    : o.status === 'cancelled' ? '<span class="pill done">Cancelled</span>' : '<span class="pill done">Ended</span>';
+  const pend = live && myPro && myPro.status === 'pending' ? '<span class="pill pend">Shows once you’re approved</span>' : '';
+  const meta = [money(o.day_rate) + offPer(o), offRange(o), OFF_PAY[o.pay_terms]].filter(Boolean).join(' · ');
+  const acts = live ? `<div class="pacts"><button type="button" class="smallbtn" data-act="oedit" data-oid="${esc(o.id)}">Edit</button>`
+    + `<button type="button" class="smallbtn" data-act="ocancel" data-oid="${esc(o.id)}">Cancel</button></div>` : '';
+  return `<div class="post"><div class="ptop"><span class="pill act">${o.kind === 'crew' ? 'Crew offer' : 'Subcontract offer'}</span>${pill}${pend}</div>
+    <div class="pt-t">${offIcon(o)} ${esc(offTitle(o))}</div><div class="pt-m">${esc(meta)}</div>${acts}</div>`;
+}
+function offerAct(b){
+  const o = myOffers.find(x => x.id === b.dataset.oid); if (!o) return;
+  if (b.dataset.act === 'oedit') openOffer(o.kind, o);
+  else if (b.dataset.act === 'ocancel') armTap(b, 'Tap to cancel', async () => {
+    b.disabled = true;
+    const { error } = await sb.rpc('cancel_my_subcontract_offer', { p_id: o.id });
+    if (error) { b.disabled = false; return toast('Couldn’t cancel. Please try again.'); }
+    toast('🗑️ Offer cancelled'); subAt = 0; loadPosts();
+  });
+}
+
+/* offer form */
+function offPaint(){
+  $('off-cn').textContent = offCrew;
+  $('off-basis').querySelectorAll('.tbtn').forEach(x => x.classList.toggle('on', x.dataset.b === offBasis));
+  $('off-pay').querySelectorAll('.tbtn').forEach(x => x.classList.toggle('on', x.dataset.p === offPay));
+  const rate = Number($('off-rate').value), a = $('off-from').value, z = $('off-to').value;
+  const ok = rate > 0 && a && z && z >= a;
+  $('off-total').classList.toggle('hidden', !ok);
+  if (ok) {
+    const days = offDays(a, z), mult = offKind === 'crew' && offBasis === 'person' ? offCrew : 1;
+    $('off-total-l').textContent = `${days} day${days === 1 ? '' : 's'} × ${money(rate)}${mult > 1 ? ' × ' + mult + ' people' : ''}`;
+    $('off-total-v').textContent = money(days * rate * mult) + ' + HST';
+  }
+}
+function openOffer(kind, o){
+  if (!myPro || !(myPro.trades || []).length) return toast('Add your trade on your Pro profile first.');
+  offKind = kind; offEdit = o || null;
+  offCrew = o ? Math.max(2, o.crew_size) : 3; offBasis = o ? o.rate_basis : 'crew'; offPay = o ? o.pay_terms : 'net7';
+  if (kind === 'solo') { offCrew = 1; offBasis = 'person'; }
+  const crew = kind === 'crew';
+  $('off-title').textContent = (o ? 'Edit: ' : '') + (crew ? 'Offer my crew' : 'Offer myself');
+  $('off-trade').textContent = tradeLabel(myPro.trades[0]);
+  $('off-crew-f').classList.toggle('hidden', !crew);
+  $('off-basis').classList.toggle('hidden', !crew);
+  $('off-rate-l').textContent = crew ? 'Day rate ($, labour only, + HST)' : 'Your day rate ($, labour only, + HST)';
+  const lo = todayYmd(), hi = ymdAdd(OFF_MAX_DAYS);
+  ['off-from', 'off-to'].forEach(id => { $(id).min = lo; $(id).max = hi; });
+  $('off-from').value = o ? o.available_from : ymdAdd(1);
+  $('off-to').value = o ? o.available_to : ymdAdd(crew ? 3 : 1);
+  $('off-rate').value = o ? Math.round(o.day_rate) : '';
+  $('off-tools').checked = o ? o.own_tools : true; $('off-trans').checked = o ? o.own_transport : true;
+  $('off-power').checked = o ? o.power_tools : false;
+  $('off-wsib').checked = o ? o.wsib_on_file : false; $('off-ins').checked = o ? o.insured : false;
+  $('off-note').value = o && o.note ? o.note : '';
+  $('off-pend').classList.toggle('hidden', !(myPro.status === 'pending'));
+  $('off-go').textContent = o ? 'Save changes' : 'Post offer'; $('off-go').disabled = false;
+  setMsg('msg-off', '');
+  $('plus-sheet').classList.remove('open');
+  offPaint();
+  $('off-sheet').classList.add('open');
+}
+document.querySelectorAll('#plus-sheet .kind-btn[data-offer]').forEach(b => b.onclick = () => {
+  if (openPostCount() >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
+  openOffer(b.dataset.offer, null);
+});
+$('off-close').onclick = () => $('off-sheet').classList.remove('open');
+$('off-cminus').onclick = () => { offCrew = Math.max(2, offCrew - 1); offPaint(); };
+$('off-cplus').onclick = () => { offCrew = Math.min(20, offCrew + 1); offPaint(); };
+$('off-basis').querySelectorAll('.tbtn').forEach(b => b.onclick = () => { offBasis = b.dataset.b; offPaint(); });
+$('off-pay').querySelectorAll('.tbtn').forEach(b => b.onclick = () => { offPay = b.dataset.p; offPaint(); });
+['off-rate', 'off-from', 'off-to'].forEach(id => $(id).addEventListener('input', offPaint));
+$('off-from').addEventListener('change', () => { if ($('off-to').value < $('off-from').value) $('off-to').value = $('off-from').value; offPaint(); });
+$('off-go').onclick = async () => {
+  const b = $('off-go'); if (b.disabled) return;
+  const a = $('off-from').value, z = $('off-to').value, rate = Number($('off-rate').value), lo = todayYmd(), hi = ymdAdd(OFF_MAX_DAYS);
+  // iOS ignores min/max on date fields, so check here too
+  if (!a || !z) return setMsg('msg-off', 'Pick your available dates.', 'err');
+  if (a < lo) return setMsg('msg-off', 'The first day can’t be in the past.', 'err');
+  if (z < a) return setMsg('msg-off', '“Until” must be on or after the first day.', 'err');
+  if (z > hi) return setMsg('msg-off', `You can offer days up to ${OFF_MAX_DAYS} days ahead.`, 'err');
+  if (!(rate > 0) || rate > 50000) return setMsg('msg-off', 'Enter your day rate.', 'err');
+  b.disabled = true; setMsg('msg-off', 'Saving…');
+  const { error } = await sb.rpc('save_my_subcontract_offer', {
+    p_id: offEdit ? offEdit.id : null, p_kind: offKind, p_crew_size: offKind === 'crew' ? offCrew : 1,
+    p_from: a, p_to: z, p_day_rate: Math.round(rate * 100) / 100, p_rate_basis: offKind === 'crew' ? offBasis : 'person',
+    p_own_tools: $('off-tools').checked, p_own_transport: $('off-trans').checked, p_power_tools: $('off-power').checked,
+    p_pay_terms: offPay, p_wsib: $('off-wsib').checked, p_insured: $('off-ins').checked, p_note: $('off-note').value.trim() || null
+  });
+  b.disabled = false;
+  if (error) {
+    const m = error.message || '';
+    return setMsg('msg-off', /words/i.test(m) ? 'Your note contains words that aren’t allowed on Yoodle.'
+      : /10 open/i.test(m) ? `You have ${POST_CAP} open posts. Close or cancel one first.`
+      : /suspend/i.test(m) ? 'Your Pro listing is suspended. Contact support@yoodle.ca.'
+      : /dates/i.test(m) ? `Pick dates from today up to ${OFF_MAX_DAYS} days ahead.`
+      : 'Couldn’t save. Please try again.', 'err');
+  }
+  $('off-sheet').classList.remove('open');
+  toast(offEdit ? '✅ Offer updated' : (myPro.status === 'pending' ? '✅ Offer saved — other Pros see it once you’re approved' : '✅ Offer posted — Pros near you can see it'));
+  offEdit = null; subAt = 0;
+  goTab('activity');
+};
+
+/* Subcontractors available (other pros' offers) */
+async function loadSubs(force){
+  if (!force && subAt && Date.now() - subAt < 60000) return subRows;
+  if (!myPro || myPro.lat == null) { subRows = []; return subRows; }
+  const { data, error } = await sb.rpc('get_subcontract_offers_near', { user_lat: myPro.lat, user_lng: myPro.lng, radius_km: rtwKm(), lim: 200 });
+  if (error) { console.warn('[subs]', error.message); throw new Error('load'); }
+  subRows = (data || []).filter(o => !(o.is_tester && !myProfile.is_tester));   // testers only see testers
+  subAt = Date.now();
+  return subRows;
+}
+async function subCount(){
+  const n = $('kind-subs-n'), d = $('kind-subs-d');
+  try {
+    const rows = await loadSubs();
+    n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
+    d.textContent = rows.length ? 'Trades and crews offering their days' : 'No offers near you yet — check back soon';
+  } catch(_) { n.classList.add('hidden'); }
+}
+function renderSubChips(){
+  const cnt = {}; subRows.forEach(o => cnt[o.trade] = (cnt[o.trade] || 0) + 1);
+  if (subTrade && !cnt[subTrade]) subTrade = null;
+  const keys = TRADES.map(t => t.key).filter(k => cnt[k]).concat(Object.keys(cnt).filter(k => !TRADES.some(t => t.key === k)));
+  $('sub-chips').classList.toggle('hidden', keys.length < 2);
+  $('sub-chips').innerHTML = `<button type="button" data-t=""${subTrade ? '' : ' class="on"'}>All<em>${subRows.length}</em></button>`
+    + keys.map(k => `<button type="button" data-t="${esc(k)}"${subTrade === k ? ' class="on"' : ''}>${esc(tradeLabel(k))}<em>${cnt[k]}</em></button>`).join('');
+  $('sub-chips').querySelectorAll('button').forEach(b => b.onclick = () => { subTrade = (b.dataset.t && subTrade !== b.dataset.t) ? b.dataset.t : null; renderSubs(); });
+}
+function renderSubs(){
+  const box = $('sub-list');
+  if (!subRows.length) {
+    $('sub-chips').innerHTML = '';
+    box.innerHTML = `<div class="empty"><div class="big">👷</div><b>No subcontract offers near you yet</b><br>When a trade or crew within ${rtwKm()} km offers their days, they show up here.<div style="margin-top:12px"><button type="button" class="smallbtn pri" id="sub-own">Offer my own days</button></div></div>`;
+    $('sub-own').onclick = () => { $('sub-sheet').classList.remove('open'); $('plus-sheet').classList.add('open'); };
+    return;
+  }
+  renderSubChips();
+  const list = subTrade ? subRows.filter(o => o.trade === subTrade) : subRows;
+  box.innerHTML = list.map(o => {
+    const km = o.distance_km < 1 ? 'Under 1 km' : Math.round(o.distance_km) + ' km';
+    const who = o.business_name || o.name || 'Pro';
+    const inc = [o.own_tools ? 'Own hand tools' : '', o.own_transport ? 'own transport' : '', o.power_tools ? 'power tools' : ''].filter(Boolean).join(', ');
+    const tags = [`<span class="tag">📅 ${esc(offRange(o))}</span>`, `<span class="tag">${esc(OFF_PAY[o.pay_terms] || '')}</span>`,
+      o.wsib_on_file ? '<span class="tag ok">✓ WSIB</span>' : '', o.insured ? '<span class="tag ok">✓ Insured</span>' : '',
+      idvIds.has(o.profile_id) ? '<span class="tag idv">✓ ID verified</span>' : ''].join('');
+    const nt = [inc ? inc.charAt(0).toUpperCase() + inc.slice(1) + '.' : '', o.note || ''].filter(Boolean).join(' ');
+    return `<div class="sco"><div class="h"><div><div class="t">${offIcon(o)} ${esc(offTitle(o))}</div><div class="biz">${esc(who)} · ${esc(km)}</div></div>
+      <div class="pr">${esc(money(o.day_rate))}<small>${esc(offPer(o))}</small></div></div>
+      <div class="tags">${tags}</div>${nt ? `<p class="nt">${esc(nt)}</p>` : ''}
+      <button type="button" class="smallbtn pri" data-o="${esc(o.id)}">${o.kind === 'crew' ? 'Request this crew' : 'Request'}</button></div>`;
+  }).join('');
+  box.querySelectorAll('button[data-o]').forEach(b => b.onclick = () => subCompose(subRows.find(o => o.id === b.dataset.o)));
+}
+async function openSubs(){
+  $('plus-sheet').classList.remove('open');
+  $('sub-list-v').classList.remove('hidden'); $('sub-msg-v').classList.add('hidden');
+  $('sub-sub').textContent = `Trades and crews within ${rtwKm()} km of your business. Tap Request to message them.`;
+  $('sub-chips').innerHTML = ''; $('sub-list').innerHTML = '<div class="empty">Loading…</div>';
+  $('sub-sheet').classList.add('open');
+  try { await loadSubs(true); renderSubs(); }
+  catch(_) { $('sub-list').innerHTML = '<div class="empty">Couldn’t load offers. <button type="button" class="smallbtn" id="sub-retry">Try again</button></div>'; $('sub-retry').onclick = openSubs; }
+}
+function subCompose(o){
+  if (!o) return;
+  subTo = o;
+  const first = String(o.name || '').trim().split(/\s+/)[0] || 'there';
+  const biz = (myPro && myPro.business_name) || '';
+  const me1 = String((myProfile && myProfile.name) || '').trim().split(/\s+/)[0];
+  $('sub-msg-title').textContent = o.kind === 'crew' ? 'Request this crew' : 'Request ' + first;
+  $('sub-msg-sub').textContent = `${offIcon(o)} ${offTitle(o)} · ${offRange(o)} · ${money(o.day_rate)}${offPer(o)}`;
+  $('sub-text').value = `Hi ${first}, ${me1 ? "I'm " + me1 + (biz ? ' from ' + biz : '') : (biz ? 'this is ' + biz : 'hi')}. I saw your offer (${offTitle(o)}, ${offRange(o)}, ${money(o.day_rate)}${offPer(o)}). I'd like to book:\n\nDays: \nSite address: \nStart time: \nScope: \n\nAre you available?`;
+  setMsg('msg-sub', ''); $('sub-send').disabled = false;
+  $('sub-list-v').classList.add('hidden'); $('sub-msg-v').classList.remove('hidden');
+  try { $('sub-text').focus({ preventScroll: true }); } catch(_) {}
+}
+$('kind-subs').onclick = openSubs;
+$('sub-close').onclick = () => $('sub-sheet').classList.remove('open');
+$('sub-back').onclick = () => { $('sub-msg-v').classList.add('hidden'); $('sub-list-v').classList.remove('hidden'); };
+$('sub-send').onclick = async () => {
+  const b = $('sub-send'); if (b.disabled || !subTo) return;
+  const msg = $('sub-text').value.trim(), o = subTo;
+  if (msg.length < 10) return setMsg('msg-sub', 'Add a short message about the job.', 'err');
+  b.disabled = true; setMsg('msg-sub', 'Sending…');
+  const { data: task, error: te } = await sb.from('tasks').insert({
+    poster_id: me.id, doer_id: o.profile_id, title: 'Subcontract request: ' + offTitle(o), description: msg,
+    price: 0, category: 'Other', type: 'help_offer', status: 'claimed',
+    lat: myPro.lat || 0, lng: myPro.lng || 0, address: '',
+    expires_at: new Date(Date.now() + 90 * 864e5).toISOString()
+  }).select('id').single();
+  if (te || !task) {
+    b.disabled = false;
+    const m = (te && te.message) || '';
+    return setMsg('msg-sub', /words/i.test(m) ? 'Your message contains words that aren’t allowed on Yoodle.' : /suspend/i.test(m) ? 'Your account is suspended.'
+      : /test accounts/i.test(m) ? 'Test accounts can only work with other test accounts.' : 'Couldn’t send. Please try again.', 'err');
+  }
+  const { data: convId, error: ce } = await sb.rpc('create_conversation', { p_task_id: task.id, p_poster_id: me.id, p_applicant_id: o.profile_id });
+  if (ce || !convId) { console.warn('[subs] create_conversation', ce && ce.message); b.disabled = false; return setMsg('msg-sub', 'Couldn’t start the chat. Please try again.', 'err'); }
+  const { error: me2 } = await sb.from('messages').insert({ conversation_id: convId, task_id: task.id, sender_id: me.id, receiver_id: o.profile_id, body: msg });
+  b.disabled = false;
+  if (me2) { console.warn('[subs] message', me2.message); return setMsg('msg-sub', 'The chat started but the message didn’t send. Open Messages and try again.', 'err'); }
+  $('sub-sheet').classList.remove('open'); subTo = null;
+  toast(`✅ Request sent to ${o.business_name || o.name || 'the Pro'}! Their reply shows in Messages.`);
+  loadConvs();
+};
 
 async function loadCats(){
   if (_cats) return _cats;
