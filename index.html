@@ -358,7 +358,9 @@
   .sco .tag.ok{background:#E3F5EC;color:var(--ok)}
   .sco .tag.idv{background:#EAF1FD;color:#2563EB}
   .sco .nt{font-size:13.5px;color:var(--ink2);margin:0 0 10px;word-break:break-word}
-  .off-step{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:12px;overflow:hidden;background:#fff}
+  /* no double-tap zoom on taps (iPhone zoomed in when tapping the people stepper twice — Roman, 26 Nov 2026); pinch zoom still works */
+  button,.kind-btn,.tbtn,.off-step,.off-sw,label.chk{touch-action:manipulation}
+  .off-step{display:flex;align-items:center;border:1.5px solid var(--border);border-radius:12px;overflow:hidden;background:#fff;-webkit-user-select:none;user-select:none}
   .off-step button{width:52px;border:0;background:var(--bg);font:inherit;font-weight:900;font-size:22px;padding:10px 0;cursor:pointer;color:var(--ink)}
   .off-step span{flex:1;text-align:center;font-weight:900;font-size:18px}
   .off-ro{background:var(--bg);color:var(--ink2)}
