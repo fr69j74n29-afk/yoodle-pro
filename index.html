@@ -727,7 +727,7 @@
     <h2 id="plus-title">What do you need?</h2>
     <p class="sub">Hire a helper or a subcontractor, or offer your own days to other trades. Free for Pros.</p>
     <div class="plus-gh first">Hire help</div>
-    <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow — message them directly</span></span></button>
+    <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow</span></span></button>
     <button type="button" class="kind-btn subs" id="kind-subs"><span class="e">👷</span><span><b>Subcontractors available <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
     <button type="button" class="kind-btn" data-kind="day_help"><span class="e">🧰</span><span><b>Day help</b><span class="d">A one-off job — a helper for a day</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">🕐</span><span><b>Part-time <span class="soon">Coming soon</span></b><span class="d">Regular hours each week</span></span></button>
@@ -2019,7 +2019,7 @@ async function rtwCount(){
   try {
     const rows = await loadRtw();
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-    d.textContent = rows.length ? 'Ready to work today or tomorrow — message them directly'
+    d.textContent = rows.length ? 'Ready to work today or tomorrow'
       : 'No one ready near you right now — post Day help instead';
   } catch(_) { n.classList.add('hidden'); }
 }
