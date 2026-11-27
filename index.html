@@ -325,6 +325,19 @@
   .kind-btn b{display:block;font-size:16px}
   .kind-btn .d{color:var(--ink2);font-size:13.5px}
   .kind-btn:disabled{opacity:.55;cursor:default}
+  /* Available now (26 Nov 2026): Ready to work helpers near the pro */
+  .kind-btn.now{border-color:#F2C94C;background:#FFFBEA}
+  .kind-btn .cnt{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#8a5a00;background:#FFF1D6;border-radius:999px;padding:1px 8px;vertical-align:middle}
+  .rtw-h{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin:0 0 10px}
+  .rtw-h .av{width:44px;height:44px;border-radius:50%;background:#F2C94C;color:#3a2a00;display:grid;place-items:center;font-weight:800;font-size:18px;flex:0 0 auto;position:relative}
+  .rtw-h .av .b{position:absolute;right:-4px;bottom:-4px;width:20px;height:20px;border-radius:50%;background:#fff;border:1.5px solid #F2C94C;display:grid;place-items:center;font-size:11px}
+  .rtw-h .bd{flex:1;min-width:0}
+  .rtw-h .nm{font-weight:800}
+  .rtw-h .mt{font-size:13px;color:var(--ink2);margin-top:2px}
+  .rtw-h .when{display:inline-block;font-size:12px;font-weight:800;color:#8a5a00;background:#FFF1D6;border-radius:999px;padding:2px 8px;margin-top:6px}
+  .rtw-h .idv{display:inline-block;font-size:12px;font-weight:800;color:#2563EB;background:#EAF1FD;border-radius:999px;padding:2px 8px;margin:6px 0 0 4px}
+  .rtw-h .bio{font-size:13.5px;color:var(--ink2);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .rtw-h .smallbtn{flex:0 0 auto;align-self:center}
   .apl{border:1px solid var(--border);border-radius:12px;padding:12px;margin:0 0 10px}
   .apl .top{display:flex;gap:10px;align-items:center}
   .apl .av{width:42px;height:42px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
@@ -683,7 +696,8 @@
   <div class="sheet">
     <button class="x" id="plus-close" type="button" aria-label="Close">×</button>
     <h2 id="plus-title">Hire help</h2>
-    <p class="sub">Post a job for helpers near you. It shows as a job pin on the Yoodle map. Free for Pros.</p>
+    <p class="sub">Message a helper who is ready now, or post a job that shows as a pin on the Yoodle map. Free for Pros.</p>
+    <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow — message them directly</span></span></button>
     <button type="button" class="kind-btn" data-kind="day_help"><span class="e">🧰</span><span><b>Day help</b><span class="d">A one-off job — a helper for a day</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">🕐</span><span><b>Part-time <span class="soon">Coming soon</span></b><span class="d">Regular hours each week</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">💼</span><span><b>Full-time <span class="soon">Coming soon</span></b><span class="d">A full-time hire</span></span></button>
@@ -719,6 +733,27 @@
       <div id="po-exp"></div></div>
     <button class="btn btn-primary" id="po-go" type="button">Post</button>
     <div class="msg" id="msg-post"></div>
+  </div>
+</div>
+
+<!-- ===== Available now: Ready to work helpers (26 Nov 2026) ===== -->
+<div class="scrim" id="rtw-sheet" role="dialog" aria-modal="true" aria-labelledby="rtw-title">
+  <div class="sheet tall">
+    <button class="x" id="rtw-close" type="button" aria-label="Close">×</button>
+    <div id="rtw-list-v">
+      <h2 id="rtw-title">⚡ Available now</h2>
+      <p class="sub" id="rtw-sub">Helpers near you who turned on Ready to work for today or tomorrow.</p>
+      <div id="rtw-list"></div>
+    </div>
+    <div id="rtw-msg-v" class="hidden">
+      <h2 id="rtw-msg-title">Message</h2>
+      <p class="sub" id="rtw-msg-sub"></p>
+      <div class="field"><label class="f" for="rtw-text">Your message</label>
+        <textarea class="in" id="rtw-text" maxlength="1000"></textarea></div>
+      <button class="btn btn-primary" id="rtw-send" type="button">Send message</button>
+      <button class="btn btn-ghost" id="rtw-back" type="button" style="margin-top:8px">Back to the list</button>
+      <div class="msg" id="msg-rtw"></div>
+    </div>
   </div>
 </div>
 
@@ -982,7 +1017,7 @@ function showLanding(){
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
   setNav(false); $('chat').classList.add('hidden'); clearInterval(_chatPoll); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; myPosts = []; postApps = {}; postDoers = {};
-  ['plus-sheet','post-sheet','rev-sheet'].forEach(id => $(id).classList.remove('open'));
+  ['plus-sheet','post-sheet','rev-sheet','rtw-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
 /* ---------- helpers ---------- */
@@ -1846,11 +1881,122 @@ async function assignHelper(t, appId, uid, nm, b){
 $('act-plus').onclick = async () => {
   if (myPro && myPro.status === 'suspended') return toast('Your Pro listing is suspended. Contact support@yoodle.ca.');
   if (!_postsAt) await loadPosts();
-  if (myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
   $('plus-sheet').classList.add('open');
+  rtwCount();
 };
 $('plus-close').onclick = () => $('plus-sheet').classList.remove('open');
-document.querySelectorAll('#plus-sheet .kind-btn[data-kind]').forEach(b => b.onclick = () => { $('plus-sheet').classList.remove('open'); openPost(b.dataset.kind, null); });
+document.querySelectorAll('#plus-sheet .kind-btn[data-kind]').forEach(b => b.onclick = () => {
+  // the 10-open-posts cap applies to posts only (Available now is just messaging)
+  if (myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
+  $('plus-sheet').classList.remove('open'); openPost(b.dataset.kind, null);
+});
+
+/* ---------- Available now (26 Nov 2026, Roman): free for all pros; only helpers who turned on Ready to work for
+   today or tomorrow. Same data as the ⚡ pins on yoodle.ca: get_ready_ids() (server decides who qualifies: feature flag,
+   visible helper, qualifying skill in ready_to_work_categories, not suspended) ∩ get_helpers_near() around the
+   business address (pro's travel radius, 5–50 km). Message = yoodle.ca Contact Helper flow: a help_offer task
+   (poster = pro, doer = helper, claimed) + create_conversation + first message, so it lands in both Messages and the
+   helper gets the usual push / unread email. ---------- */
+let rtwRows = [], rtwAt = 0, rtwTo = null;
+const rtwKm = () => Math.min(50, Math.max(5, (myPro && myPro.service_radius_km) || 25));
+async function loadRtw(force){
+  if (!force && rtwAt && Date.now() - rtwAt < 60000) return rtwRows;
+  if (!myPro || myPro.lat == null) { rtwRows = []; return rtwRows; }
+  const [rd, hn] = await Promise.all([
+    sb.rpc('get_ready_ids'),
+    sb.rpc('get_helpers_near', { user_lat: myPro.lat, user_lng: myPro.lng, radius_km: rtwKm(), lim: 300, exclude_user_id: me.id })
+  ]);
+  if (rd.error || hn.error) { console.warn('[rtw]', (rd.error || hn.error).message); throw new Error('load'); }
+  const ready = new Map((rd.data || []).map(r => [r.profile_id, r]));
+  rtwRows = (hn.data || [])
+    .filter(h => ready.has(h.id) && !(h.is_tester && !myProfile.is_tester))   // testers only see testers
+    .map(h => ({ ...h, today: !!ready.get(h.id).today, tomorrow: !!ready.get(h.id).tomorrow }))
+    .sort((a, b) => (b.today - a.today) || (a.distance_km - b.distance_km));
+  rtwAt = Date.now();
+  return rtwRows;
+}
+async function rtwCount(){
+  const n = $('kind-now-n'), d = $('kind-now-d');
+  try {
+    const rows = await loadRtw();
+    n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
+    d.textContent = rows.length ? 'Ready to work today or tomorrow — message them directly'
+      : 'No one ready near you right now — post Day help instead';
+  } catch(_) { n.classList.add('hidden'); }
+}
+const rtwWhen = h => h.today && h.tomorrow ? 'Ready today & tomorrow' : h.today ? 'Ready today' : 'Ready tomorrow';
+const rtwFirst = h => String(h.name || 'Helper').trim().split(/\s+/)[0];
+function renderRtw(){
+  const box = $('rtw-list');
+  if (!rtwRows.length) {
+    box.innerHTML = `<div class="empty"><div class="big">⚡</div><b>No one is ready near you right now</b><br>Helpers turn this on for today or tomorrow. Check back later, or post Day help and nearby helpers can tap I'm Interested.<div style="margin-top:12px"><button type="button" class="smallbtn pri" id="rtw-post">Post Day help</button></div></div>`;
+    $('rtw-post').onclick = () => { $('rtw-sheet').classList.remove('open');
+      if (myPosts.filter(t => t.status === 'open' || t.status === 'claimed').length >= POST_CAP) return toast(`You have ${POST_CAP} open posts. Close or cancel one first.`);
+      openPost('day_help', null); };
+    return;
+  }
+  box.innerHTML = rtwRows.map(h => {
+    const skills = (h.helper_categories || []).filter(c => c && c !== 'Other').slice(0, 3).join(' · ');
+    const km = h.distance_km < 1 ? 'Under 1 km' : Math.round(h.distance_km) + ' km away';
+    const rate = h.helper_rate && h.helper_rate_type && h.helper_rate_type !== 'free' ? ` · $${Number(h.helper_rate)}${h.helper_rate_type === 'hourly' ? '/hr' : h.helper_rate_type === 'daily' ? '/day' : ''}` : '';
+    return `<div class="rtw-h"><div class="av">${esc(rtwFirst(h).charAt(0).toUpperCase())}<span class="b">⚡</span></div>
+      <div class="bd"><div class="nm">${esc(h.name || 'Helper')}</div><div class="mt">${esc(km + rate)}${skills ? '<br>' + esc(skills) : ''}</div>
+        <span class="when">⚡ ${esc(rtwWhen(h))}</span>${idvIds.has(h.id) ? '<span class="idv">✓ ID verified</span>' : ''}
+        ${h.helper_bio ? `<div class="bio">${esc(h.helper_bio)}</div>` : ''}</div>
+      <button type="button" class="smallbtn pri" data-h="${esc(h.id)}">Message</button></div>`;
+  }).join('');
+  box.querySelectorAll('button[data-h]').forEach(b => b.onclick = () => rtwCompose(rtwRows.find(h => h.id === b.dataset.h)));
+}
+async function openRtw(){
+  $('plus-sheet').classList.remove('open');
+  $('rtw-list-v').classList.remove('hidden'); $('rtw-msg-v').classList.add('hidden');
+  $('rtw-sub').textContent = `Helpers within ${rtwKm()} km of your business who turned on Ready to work for today or tomorrow.`;
+  $('rtw-list').innerHTML = '<div class="empty">Loading…</div>';
+  $('rtw-sheet').classList.add('open');
+  try { await loadRtw(true); renderRtw(); }
+  catch(_) { $('rtw-list').innerHTML = '<div class="empty">Couldn’t load helpers. <button type="button" class="smallbtn" id="rtw-retry">Try again</button></div>'; $('rtw-retry').onclick = openRtw; }
+}
+function rtwCompose(h){
+  if (!h) return;
+  rtwTo = h;
+  const biz = (myPro && myPro.business_name) || '';
+  const me1 = String((myProfile && myProfile.name) || '').trim().split(/\s+/)[0];
+  const day = h.today ? 'today' : 'tomorrow';
+  $('rtw-msg-title').textContent = 'Message ' + rtwFirst(h);
+  $('rtw-msg-sub').textContent = `⚡ ${rtwWhen(h)} · ${h.distance_km < 1 ? 'under 1 km' : Math.round(h.distance_km) + ' km'} from you`;
+  $('rtw-text').value = `Hi ${rtwFirst(h)}, ${me1 ? "I'm " + me1 + (biz ? ' from ' + biz : '') : (biz ? 'this is ' + biz : 'hi')}. I saw you're ready to work ${day}. I need a hand with: \n\nWhere: \nPay: \n\nAre you available?`;
+  setMsg('msg-rtw', ''); $('rtw-send').disabled = false;
+  $('rtw-list-v').classList.add('hidden'); $('rtw-msg-v').classList.remove('hidden');
+  try { $('rtw-text').focus({ preventScroll: true }); } catch(_) {}
+}
+$('kind-now').onclick = openRtw;
+$('rtw-close').onclick = () => $('rtw-sheet').classList.remove('open');
+$('rtw-back').onclick = () => { $('rtw-msg-v').classList.add('hidden'); $('rtw-list-v').classList.remove('hidden'); };
+$('rtw-send').onclick = async () => {
+  const b = $('rtw-send'); if (b.disabled || !rtwTo) return;
+  const msg = $('rtw-text').value.trim(), h = rtwTo;
+  if (msg.length < 10) return setMsg('msg-rtw', 'Add a short message about the job.', 'err');
+  b.disabled = true; setMsg('msg-rtw', 'Sending…');
+  const { data: task, error: te } = await sb.from('tasks').insert({
+    poster_id: me.id, doer_id: h.id, title: 'Help request to ' + (h.name || 'helper'), description: msg,
+    price: 0, category: 'Other', type: 'help_offer', status: 'claimed',
+    lat: h.last_lat || myPro.lat || 0, lng: h.last_lng || myPro.lng || 0, address: '',
+    expires_at: new Date(Date.now() + 90 * 864e5).toISOString()
+  }).select('id').single();
+  if (te || !task) {
+    b.disabled = false;
+    const m = (te && te.message) || '';
+    return setMsg('msg-rtw', /words/i.test(m) ? 'Your message contains words that aren’t allowed on Yoodle.' : /suspend/i.test(m) ? 'Your account is suspended.' : 'Couldn’t send. Please try again.', 'err');
+  }
+  const { data: convId, error: ce } = await sb.rpc('create_conversation', { p_task_id: task.id, p_poster_id: me.id, p_applicant_id: h.id });
+  if (ce || !convId) { console.warn('[rtw] create_conversation', ce && ce.message); b.disabled = false; return setMsg('msg-rtw', 'Couldn’t start the chat. Please try again.', 'err'); }
+  const { error: me2 } = await sb.from('messages').insert({ conversation_id: convId, task_id: task.id, sender_id: me.id, receiver_id: h.id, body: msg });
+  b.disabled = false;
+  if (me2) { console.warn('[rtw] message', me2.message); return setMsg('msg-rtw', 'The chat started but the message didn’t send. Open Messages and try again.', 'err'); }
+  $('rtw-sheet').classList.remove('open'); rtwTo = null;
+  toast(`✅ Message sent to ${rtwFirst(h)}! Their reply shows in Messages.`);
+  loadConvs();
+};
 $('post-close').onclick = () => $('post-sheet').classList.remove('open');
 
 async function loadCats(){
