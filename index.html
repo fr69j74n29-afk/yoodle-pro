@@ -734,7 +734,7 @@
     <button type="button" class="kind-btn" disabled><span class="e">💼</span><span><b>Full-time <span class="soon">Coming soon</span></b><span class="d">A full-time hire</span></span></button>
     <div class="plus-gh">Offer subcontract work</div>
     <button type="button" class="kind-btn" data-offer="solo"><span class="e">🙋</span><span><b>Just me</b><span class="d">Offer yourself to other trades for set days</span></span></button>
-    <button type="button" class="kind-btn" data-offer="crew"><span class="e">👷</span><span><b>My crew</b><span class="d">Offer your crew — e.g. 3 framers for 3 days</span></span></button>
+    <button type="button" class="kind-btn" data-offer="crew"><span class="e">👷</span><span><b>My crew</b><span class="d">Offer a crew in any trade you supply — e.g. 3 carpenters for 3 days</span></span></button>
   </div>
 </div>
 
@@ -745,7 +745,7 @@
     <h2 id="off-title">Offer my crew</h2>
     <p class="sub">Other Pros near you see this in ＋ → Subcontractors available and send you a request. It never shows on yoodle.ca. The work is a subcontract between your business and theirs.</p>
     <div class="row2">
-      <div class="field"><label class="f">Trade</label><div class="in off-ro" id="off-trade"></div><p class="off-hint">From your Pro profile</p></div>
+      <div class="field"><label class="f" for="off-trade">Trade</label><select class="in" id="off-trade"></select><p class="off-hint" id="off-trade-h">One trade per offer</p></div>
       <div class="field" id="off-crew-f"><label class="f">Crew size</label>
         <div class="off-step"><button type="button" id="off-cminus" aria-label="Fewer">−</button><span id="off-cn">3</span><button type="button" id="off-cplus" aria-label="More">＋</button></div>
         <p class="off-hint">Including you</p></div>
@@ -2102,7 +2102,7 @@ $('post-close').onclick = () => $('post-sheet').classList.remove('open');
    A pro offers themselves ("Just me") or their crew to OTHER pros for set days — a subcontract between two businesses.
    Pro app only, never on yoodle.ca: own table public.subcontract_offers, which yoodle.ca never reads (Hire help posts
    still go to yoodle.ca as job pins). Writes: save_my_subcontract_offer / cancel_my_subcontract_offer (trade = the
-   pro's one trade, dates today…60 days out, 10-open cap shared with Hire help posts, banned words). Others' offers:
+   trade picked per offer — own trade or any unlicensed trade (26 Nov), dates today…60 days out, 10-open cap shared with Hire help posts, banned words). Others' offers:
    get_subcontract_offers_near() — approved + visible pros only, around my business address, my travel radius (5–50 km,
    same as Available now). Pending pros may post; their offer shows once approved. Request = the Available now flow:
    help_offer task (poster = me, doer = the sub, claimed) + create_conversation + first message, so it lands in the
@@ -2175,7 +2175,15 @@ function openOffer(kind, o){
   if (kind === 'solo') { offCrew = 1; offBasis = 'person'; }
   const crew = kind === 'crew';
   $('off-title').textContent = (o ? 'Edit: ' : '') + (crew ? 'Offer my crew' : 'Offer myself');
-  $('off-trade').textContent = tradeLabel(myPro.trades[0]);
+  // Trade per offer (26 Nov 2026, Roman): own trade first, then every other active trade; licensed trades
+  // (pro_trades.licence_required) only if it's the pro's own trade — save_my_subcontract_offer checks the same.
+  const own = myPro.trades || [];
+  const opts = own.filter(k => TRADES.some(t => t.key === k))
+    .concat(TRADES.filter(t => !own.includes(t.key) && !t.licence_required).map(t => t.key));
+  const cur = o && o.trade ? o.trade : own[0];
+  if (cur && !opts.includes(cur)) opts.unshift(cur);
+  $('off-trade').innerHTML = opts.map(k => `<option value="${esc(k)}"${k === cur ? ' selected' : ''}>${esc(tradeLabel(k))}${own.includes(k) ? ' (your trade)' : ''}</option>`).join('');
+  $('off-trade-h').textContent = 'One trade per offer. Post another offer for each extra trade. Licensed trades only for your own.';
   $('off-crew-f').classList.toggle('hidden', !crew);
   $('off-basis').classList.toggle('hidden', !crew);
   $('off-rate-l').textContent = crew ? 'Day rate ($, labour only, + HST)' : 'Your day rate ($, labour only, + HST)';
@@ -2220,7 +2228,8 @@ $('off-go').onclick = async () => {
     p_id: offEdit ? offEdit.id : null, p_kind: offKind, p_crew_size: offKind === 'crew' ? offCrew : 1,
     p_from: a, p_to: z, p_day_rate: Math.round(rate * 100) / 100, p_rate_basis: offKind === 'crew' ? offBasis : 'person',
     p_own_tools: $('off-tools').checked, p_own_transport: $('off-trans').checked, p_power_tools: $('off-power').checked,
-    p_pay_terms: offPay, p_wsib: $('off-wsib').checked, p_insured: $('off-ins').checked, p_note: $('off-note').value.trim() || null
+    p_pay_terms: offPay, p_wsib: $('off-wsib').checked, p_insured: $('off-ins').checked, p_note: $('off-note').value.trim() || null,
+    p_trade: $('off-trade').value
   });
   b.disabled = false;
   if (error) {
@@ -2229,6 +2238,8 @@ $('off-go').onclick = async () => {
       : /10 open/i.test(m) ? `You have ${POST_CAP} open posts. Close or cancel one first.`
       : /suspend/i.test(m) ? 'Your Pro listing is suspended. Contact support@yoodle.ca.'
       : /dates/i.test(m) ? `Pick dates from today up to ${OFF_MAX_DAYS} days ahead.`
+      : /licensed trade/i.test(m) ? 'That’s a licensed trade — only Pros in that trade can offer it.'
+      : /unknown trade|p_trade/i.test(m) ? 'Pick a trade from the list.'
       : 'Couldn’t save. Please try again.', 'err');
   }
   $('off-sheet').classList.remove('open');
