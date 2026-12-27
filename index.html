@@ -1172,7 +1172,7 @@ const tradeLabel = k => { const t = TRADES.find(x => x.key === k); return t ? t.
 /* ---------- sales partner code (27 Dec 2026) ----------
    pro.yoodle.ca/?partner=CODE is kept on this device for 60 days (Google sign-in leaves the page) and saved to the business at sign-up.
    The code stays in the address on purpose: "open in Safari / Chrome" from Facebook or Instagram then keeps it.
-   The database decides everything: use_partner_code() and get_my_pro_partner(). Boxes show when codes are open, or when a partner link was used. */
+   The database decides everything: use_partner_code() and get_my_pro_partner(). The sign-up field shows when codes are open or a partner link was used; the box under Plans for Pros only after a partner link or QR code. */
 const PARTNER_KEY = 'yoodle_pro_partner';
 const _cleanCode = v => String(v || '').replace(/\s/g, '').toUpperCase();
 let _partnerLink = '', _partner = null;   // code from the link; what the database knows about this business
@@ -1205,7 +1205,7 @@ async function setupPartnerField(isEdit){   // sign-up form only
 }
 async function renderPartnerBox(){   // Profile, Plans for Pros
   const el = $('partner-box'), p = await loadPartner(); if (!el) return;
-  const add = p && p.can_add && (p.open || _partnerLink);
+  const add = p && p.can_add && !!_partnerLink;   // only after a partner link or QR code was opened (Roman, 27 Dec)
   el.classList.toggle('hidden', !p || !(p.code || add));
   if (!p) return;
   if (p.code) { el.innerHTML = '<p class="muted" style="margin:0;font-size:14.5px">Your Yoodle partner: <b>' + esc(p.name || '') + '</b> (' + esc(p.code) + ')</p>'; return; }
