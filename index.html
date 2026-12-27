@@ -468,6 +468,7 @@
         <h2>Plans for Pros</h2>
         <p class="lead" id="plans-lead">Paid plans are coming soon. You're on Free today.</p>
         <div id="plans-status" class="hidden"></div>
+        <div id="partner-box" class="hidden" style="margin:0 0 14px"></div>
         <div class="founder"><span class="fz">🔥</span><span>Founder price for the first 10 Pros in each trade.</span></div>
         <div class="bill" role="tablist" aria-label="Billing period">
           <button type="button" class="on" data-bill="m" role="tab" aria-selected="true">Monthly</button>
@@ -587,6 +588,11 @@
         </div>
       </div>
 
+      <div class="fs hidden" id="fs-partner">
+        <label class="f" for="f-partner">Partner code <span class="muted">(optional)</span></label>
+        <input class="in" id="f-partner" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MARIA25" style="text-transform:uppercase">
+        <p class="hint" style="margin:6px 0 0">Did someone tell you about Yoodle Pro? Enter their code here.</p>
+      </div>
       <div class="fs" id="pro-terms-box">
         <label class="chk"><input type="checkbox" id="f-proterms"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Yoodle Pro Terms</a>, including that my <b>business address is shown publicly</b>.</span></label>
       </div>
@@ -983,6 +989,7 @@ async function applyMyPrices(){
 }
 async function renderPlansCard(){
   if (!$('plans-card') || !me) return;
+  renderPartnerBox();
   await loadMyPlan();
   const onSale = await applyMyPrices();
   const p = _myPlan, cur = p ? p.plan_key : 'free';
@@ -1162,6 +1169,58 @@ const needsLicence = keys => [...(keys || [])].some(k => TRADES.find(t => t.key 
 function updateLicHints(){ const on = needsLicence(sel); document.querySelectorAll('.lic-req').forEach(e => e.classList.toggle('hidden', !on)); }
 const tradeLabel = k => { const t = TRADES.find(x => x.key === k); return t ? t.emoji + ' ' + t.label : k; };
 
+/* ---------- sales partner code (27 Dec 2026) ----------
+   pro.yoodle.ca/?partner=CODE is kept on this device for 60 days (Google sign-in leaves the page) and saved to the business at sign-up.
+   The code stays in the address on purpose: "open in Safari / Chrome" from Facebook or Instagram then keeps it.
+   The database decides everything: use_partner_code() and get_my_pro_partner(). Boxes show when codes are open, or when a partner link was used. */
+const PARTNER_KEY = 'yoodle_pro_partner';
+const _cleanCode = v => String(v || '').replace(/\s/g, '').toUpperCase();
+let _partnerLink = '', _partner = null;   // code from the link; what the database knows about this business
+(function(){
+  const c = _cleanCode(new URLSearchParams(location.search).get('partner'));
+  if (/^[A-Z]{3,10}[0-9]{2,4}$/.test(c)) { _partnerLink = c; try { localStorage.setItem(PARTNER_KEY, JSON.stringify({ c, at: Date.now() })); } catch (_) {} return; }
+  try { const o = JSON.parse(localStorage.getItem(PARTNER_KEY) || 'null'); if (o && Date.now() - o.at < 60 * 864e5) _partnerLink = String(o.c || ''); } catch (_) {}
+})();
+const PARTNER_ERR = {
+  not_found: 'We don\u2019t know that partner code. Please check it.', own: 'You can\u2019t use your own partner code.',
+  has_partner: 'A partner is already saved for your business.', has_plan: 'A partner code can only be added before your first paid plan.', no_pro: 'Set up your Pro profile first.' };
+async function usePartner(code, check){
+  const c = _cleanCode(code);
+  try {
+    const { data, error } = await sb.rpc('use_partner_code', { p_code: c, p_via: c === _partnerLink ? 'link' : 'code', p_check: !!check });
+    return error || !data ? { ok: false, reason: 'error' } : data;
+  } catch (_) { return { ok: false, reason: 'error' }; }
+}
+async function loadPartner(){
+  try { const { data, error } = await sb.rpc('get_my_pro_partner'); _partner = error ? null : data; } catch (_) { _partner = null; }
+  return _partner;
+}
+async function setupPartnerField(isEdit){   // sign-up form only
+  const box = $('fs-partner'); box.classList.add('hidden'); $('f-partner').value = '';
+  if (isEdit) return;
+  const p = await loadPartner();
+  if (editing || myPro || !p || !p.can_add || !(p.open || _partnerLink)) return;
+  if (!$('f-partner').value) $('f-partner').value = _partnerLink;
+  box.classList.remove('hidden');
+}
+async function renderPartnerBox(){   // Profile, Plans for Pros
+  const el = $('partner-box'), p = await loadPartner(); if (!el) return;
+  const add = p && p.can_add && (p.open || _partnerLink);
+  el.classList.toggle('hidden', !p || !(p.code || add));
+  if (!p) return;
+  if (p.code) { el.innerHTML = '<p class="muted" style="margin:0;font-size:14.5px">Your Yoodle partner: <b>' + esc(p.name || '') + '</b> (' + esc(p.code) + ')</p>'; return; }
+  if (!add || $('pb-code')) return;   // already there: don't wipe what they are typing
+  el.innerHTML = '<label class="f" for="pb-code">Have a partner code?</label><div class="locrow"><input class="in" id="pb-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MARIA25" style="text-transform:uppercase;min-width:0"><button class="gpsbtn" id="pb-add" type="button">Add</button></div><div class="msg" id="pb-msg" role="status"></div>';
+  $('pb-code').value = _partnerLink;
+  $('pb-add').onclick = async () => {
+    const b = $('pb-add'), c = _cleanCode($('pb-code').value); if (!c) return setMsg('pb-msg', 'Enter the code first.', 'err');
+    b.disabled = true; setMsg('pb-msg', 'Checking\u2026');
+    const res = await usePartner(c); b.disabled = false;
+    if (!res.ok) return setMsg('pb-msg', PARTNER_ERR[res.reason] || 'Couldn\u2019t check the code. Please try again.', 'err');
+    toast('Partner code saved \u2713'); renderPartnerBox();
+  };
+}
+
 /* ---------- start ---------- */
 async function startApp(){
   $('landing').classList.add('hidden'); $('app').classList.remove('hidden');
@@ -1278,6 +1337,7 @@ function openSetup(mode){
   $('f-terms').checked = false;
   $('pro-terms-box').classList.toggle('hidden', !!(myPro && myPro.pro_terms_version === PRO_TERMS_VERSION));
   $('f-proterms').checked = false;
+  setupPartnerField(isEdit);
   setMsg('msg-save','');
   // Pro listing has its own location (pros_v2); a helper joining gets their helper area as a starting point
   const src = myPro && myPro.lat != null ? { address: myPro.address, lat: myPro.lat, lng: myPro.lng }
@@ -1426,6 +1486,12 @@ $('btn-save').onclick = async () => {
   if (needTerms && !$('f-terms').checked) return fail('Please agree to the Terms of Use.', $('terms-box'));
 
   const b = $('btn-save'); b.disabled = true; setMsg('msg-save','Saving…');
+  const pcode = !myPro && !$('fs-partner').classList.contains('hidden') ? _cleanCode($('f-partner').value) : '';
+  if (pcode) {
+    const pc = await usePartner(pcode, true);
+    if (!pc.ok && !['error', 'has_partner'].includes(pc.reason)) {   // has_partner = a second try after a half-finished save
+      b.disabled = false; return fail((PARTNER_ERR[pc.reason] || PARTNER_ERR.not_found) + ' You can also leave it empty.', $('f-partner')); }
+  }
   // Pro listing is separate from the helper listing (pros_v2): the RPC saves location/bio/expiry on pro_profiles
   const { error: e1 } = await sb.rpc('upsert_my_pro_profile', {
     p_trades: [...sel], p_business_name: $('f-biz').value.trim(), p_radius: +$('f-radius').value,
@@ -1436,6 +1502,8 @@ $('btn-save').onclick = async () => {
     p_terms_version: PRO_TERMS_VERSION
   });
   if (e1) { b.disabled = false; return fail(/suspended/i.test(e1.message) ? 'Your account is suspended.' : /words/i.test(e1.message) ? 'Your profile contains words that aren’t allowed on Yoodle.' : 'Couldn’t save your Pro details. Please try again.'); }
+
+  if (pcode) await usePartner(pcode);   // never blocks the sign-up; they can still add it under Plans for Pros
 
   // phone is private (pro_credentials, owner + admin only) — pros_v4_phone
   if (phone !== (myCred?.phone || '') || $('f-sms').checked !== !!myCred?.sms_opt_in) {
