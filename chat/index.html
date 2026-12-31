@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<!-- Made by build-chat.mjs from yoodle-web 091611a. Don't edit: change Yoodle, or pro-frame.js, and build again. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Yoodle Pros messages</title>
+<script>if(window.parent===window)location.replace('/');</script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<style>
+:root{
+  --purple:#5C8A6A;--lime:#2E7D52;--pink:#3D6B50;
+  --teal:#4A9E7A;--orange:#F97316;--yellow:#C8A96E;
+  --bg:#F5F4EF;--surface:#FFFFFF;--surface2:#EFF0EA;--x-bg:#E3E6DE;
+  --border:#D4D6CD;--text:#1E2620;--muted:#7A8A7C;--text2:#4A5A4E;
+  --radius:20px;--radius-sm:12px;
+  --btn-a:#5C8A6A;--btn-b:#3D6B50;--btn-lime:#2E7D52; /* filled buttons with white text */
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --idv:#2563EB;--idv-soft:rgba(37,99,235,.07);--idv-line:rgba(37,99,235,.28); /* ID verification accent */
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{height:100%;overscroll-behavior:none}
+body{
+  font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);
+  max-width:480px;margin:0 auto;
+  height:100%;height:100dvh;
+  display:flex;flex-direction:column;
+  overflow:hidden;position:relative;
+}
+
+
+/* ── THEMES ── */
+/* Sage Dark+: sage base, brighter accents */
+body.theme-sage-dark{
+  --purple:#4CC38A;--lime:#8DE0A8;--pink:#2F9E68;
+  --btn-a:#178A52;--btn-b:#0F6B3C;--btn-lime:#15803D;
+  --idv:#60A5FA;--idv-soft:rgba(96,165,250,.10);--idv-line:rgba(96,165,250,.35);
+  --teal:#3AC0CF;--orange:#FF8A3D;--yellow:#F0CF5A;
+  --bg:#050706;--surface:#0D120F;--surface2:#141A16;--x-bg:#38423B;
+  --border:#232C25;--text:#F0EFEA;--muted:#93A596;--text2:#C9CFC9;
+  --badge-bg:rgba(255,255,255,.06);
+}
+/* shared dark overrides */
+body.theme-sage-dark .top-bar{background:rgba(13,18,15,.96)}
+body.theme-sage-dark .bottom-nav{background:rgba(13,18,15,.97)}
+body.theme-sage-dark .btn-google{background:var(--surface);color:var(--text);border:1.5px solid var(--border)}
+/* locate button: same white button and green arrow as light mode, so it stands out on the dark map (24 Nov) */
+body.theme-sage-dark .map-locate-btn{background:rgba(255,255,255,.95);border-color:rgba(255,255,255,.95);box-shadow:0 2px 10px rgba(0,0,0,.55)}
+body.theme-sage-dark .map-locate-btn svg{color:#4A9E7A!important}
+body.theme-sage-dark #map,body.theme-sage-dark .maplibregl-map{background:#141A16!important}
+body.theme-sage-dark .nav-i.active{color:#FFFFFF}
+body.theme-sage-dark .pin-dot{border-color:rgba(13,18,15,.7)}
+body.theme-sage-dark .modal-ov,body.theme-sage-dark .op-ov,body.theme-sage-dark .ref-modal{background:rgba(0,0,0,.7)}
+body.theme-sage-dark [onclick="openRadiusSheet()"]{background:rgba(20,26,22,.93)!important}
+body.theme-sage-dark .user-ring{background:rgba(23,138,82,.9)}
+/* Classic logo colours kept after Classic theme retired */
+body.theme-sage-dark .ly{color:#9078C0}
+body.theme-sage-dark .lo1{color:#8DC95F}
+body.theme-sage-dark .lo2{color:#7577D6}
+body.theme-sage-dark .ld{color:#3AACBC}
+body.theme-sage-dark .ll{color:#F97316}
+body.theme-sage-dark .le{color:#E0C45A}
+/* theme picker styles */
+.theme-row{display:flex;gap:10px;margin-top:2px}
+.theme-opt{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border-radius:var(--radius-sm);border:2px solid var(--border);background:var(--surface);cursor:pointer;transition:border-color .2s}
+.theme-opt.active{border-color:var(--purple)}
+.theme-swatch{width:36px;height:36px;border-radius:50%;border:2px solid rgba(128,128,128,.25)}
+.theme-name{font-size:12.5px;font-weight:700;color:var(--muted);text-align:center}
+.theme-opt.active .theme-name{color:var(--text);font-weight:800}
+
+
+/* LOGO */
+.wordmark{font-family:'Fredoka One',cursive;line-height:1}
+/* Classic logo colours, deeper shades on light so every letter stays readable */
+.ly{color:#9078C0}.lo1{color:#5E9E2E}.lo2{color:#7577D6}
+.ld{color:#1F8E9E}.ll{color:#D9600A}.le{color:#A07E14}
+.lca{color:var(--muted);font-size:.45em;vertical-align:baseline}
+
+/* ── AUTH ── */
+#view-auth{
+  position:fixed;inset:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 28px max(28px,var(--sab));
+  background:var(--bg);
+  overflow-y:auto;-webkit-overflow-scrolling:touch;
+  z-index:999;
+}
+#view-auth::before{content:'';position:absolute;width:500px;height:500px;border-radius:50%;background:radial-gradient(circle,rgba(92,138,106,.12) 0%,transparent 65%);top:-150px;left:-150px;pointer-events:none}
+#view-auth::after{content:'';position:absolute;width:350px;height:350px;border-radius:50%;background:radial-gradient(circle,rgba(61,107,80,.10) 0%,transparent 65%);bottom:-80px;right:-80px;pointer-events:none}
+.auth-wm{font-size:80px;position:relative;z-index:1;margin-bottom:6px}
+.auth-tag{font-size:12px;font-weight:800;letter-spacing:2.5px;text-transform:uppercase;color:var(--muted);margin-bottom:48px;position:relative;z-index:1;text-align:center}
+.auth-h{font-size:24px;font-weight:800;text-align:center;margin-bottom:6px;position:relative;z-index:1}
+.auth-sub{font-size:14px;color:var(--muted);text-align:center;margin-bottom:32px;position:relative;z-index:1;line-height:1.5}
+.auth-btns{width:100%;display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.auth-divider{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13.5px;font-weight:700;margin:4px 0;position:relative;z-index:1}
+.auth-divider::before,.auth-divider::after{content:'';flex:1;height:1px;background:var(--border)}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;padding:17px 24px;border-radius:var(--radius);background:#fff;color:#1a1a1a;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border:none;cursor:pointer;transition:transform .15s;width:100%}
+.btn-google:active{transform:scale(.96)}
+/* Sign in with Apple (iOS app only): Apple's black style; white in dark theme (both allowed by Apple's guidelines) */
+.btn-apple{display:flex;align-items:center;justify-content:center;gap:10px;padding:17px 24px;border-radius:var(--radius);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border:none;cursor:pointer;transition:transform .15s;width:100%}
+.btn-apple:active{transform:scale(.96)}
+body.theme-sage-dark .btn-apple{background:#fff;color:#000}
+.magic-wrap{width:100%;display:flex;flex-direction:column;gap:8px;position:relative;z-index:1}
+.magic-row{display:flex;gap:8px}
+.magic-email{flex:1;padding:15px 16px;border-radius:var(--radius);background:var(--surface);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none;transition:border-color .15s;min-width:0}
+.magic-email:focus{border-color:var(--purple)}
+.magic-email::placeholder{color:var(--muted)}
+.btn-magic{padding:15px 20px;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;border:none;cursor:pointer;white-space:nowrap;transition:transform .15s;flex-shrink:0}
+.btn-magic:active{transform:scale(.96)}
+.btn-magic:disabled{opacity:.5;cursor:not-allowed}
+.magic-sent{background:rgba(46,125,82,.08);border:1.5px solid rgba(46,125,82,.18);border-radius:var(--radius-sm);padding:12px 16px;font-size:14px;color:var(--lime);font-weight:700;text-align:center;display:none;line-height:1.5}
+.magic-junk{display:block;margin-top:6px;color:var(--text);font-weight:700}
+.magic-junk b{font-weight:900;letter-spacing:.5px}
+.auth-legal{font-size:12.5px;color:var(--muted);text-align:center;margin-top:24px;line-height:1.7;position:relative;z-index:1}
+.auth-legal a{color:var(--purple);text-decoration:none}
+
+
+/* ── SIGNED-OUT LANDING (guest post v2) ── */
+/* Light sage palette for signed-out screens, whatever theme is saved */
+#view-auth{
+  --bg:#EEF2EC;--surface:#FFFFFF;--surface2:#F3F6F2;--border:#DCE3DD;
+  --text:#1F2A24;--muted:#6B7A71;--purple:#5E8B6F;--pink:#4A7359;--lime:#2E7D52;--teal:#4A9E7A;
+  --sage-soft:#E3ECE5;
+  justify-content:flex-start;padding:0;color:var(--text);
+}
+.ga-wrap{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;flex:1 0 auto;position:relative;z-index:1;padding:calc(var(--sat) + 14px) 22px calc(var(--sab) + 24px)}
+.ga-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+.ga-wm{font-size:34px}
+.ga-nav{display:none} /* desktop only: header links (Roman, 28 Nov) */
+.ga-pill{background:var(--sage-soft);color:var(--pink);border:none;border-radius:999px;padding:9px 18px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer}
+.ga-pill:active{transform:scale(.96)}
+.ga-page{display:flex;flex-direction:column}
+.ga-page[hidden]{display:none}
+.ga-hero h1{font-family:'Fredoka One',cursive;font-weight:400;font-size:32px;line-height:1.15;color:var(--text)}
+.ga-hero p{font-size:15px;color:var(--muted);font-weight:600;margin-top:8px;line-height:1.5}
+.ga-cta{margin-top:24px;width:100%;border:none;border-radius:18px;padding:18px;font-family:'Nunito',sans-serif;font-size:17px;font-weight:800;background:var(--purple);color:#fff;cursor:pointer;box-shadow:0 6px 16px rgba(94,139,111,.35);transition:transform .15s}
+.ga-cta:active{transform:scale(.97)}
+.ga-note{font-size:13.5px;color:var(--muted);text-align:center;margin-top:8px;font-weight:600}
+.ga-helpers{margin-top:22px;background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:16px;display:flex;gap:14px;align-items:center}
+.ga-pins{position:relative;width:64px;height:52px;flex-shrink:0;background:#E7EDE4;border-radius:12px;overflow:hidden}
+.ga-pins i{position:absolute;width:12px;height:12px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:#22C55E;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ga-helpers b{display:block;font-size:14px;font-weight:800;color:var(--text)}
+.ga-helpers span{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.45}
+.ga-steps{margin-top:14px;background:var(--surface);border:1.5px solid var(--border);border-radius:18px;padding:6px 16px}
+.ga-step{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--border)}
+.ga-step:last-child{border-bottom:none}
+.ga-num{width:28px;height:28px;border-radius:50%;background:var(--purple);color:#fff;font-family:'Fredoka One',cursive;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ga-step b{display:block;font-size:14px;font-weight:800}
+.ga-step span{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.45}
+.ga-alt{margin-top:18px;text-align:center;font-size:14px;font-weight:700;color:var(--muted)}
+.ga-alt a,.ga-alt .ga-linkbtn{color:var(--purple);font-weight:800;cursor:pointer;text-decoration:none}
+.ga-linkbtn{background:none;border:0;padding:0;margin:0;font:inherit;line-height:inherit} /* link-looking buttons: Sign in / Edit were <a> with no href (PageSpeed "links are not crawlable", 6 Dec 2026) */
+#view-auth .auth-legal{margin-top:22px}
+#ga-landing{padding-top:18px}
+/* Guest map preview (iOS/landing redesign step 4, 27 Nov 2026): short Toronto map on the signed-out landing page */
+.ga-map{position:relative;height:400px;margin:8px 0 0;border-radius:18px;overflow:hidden;background:#F2F3EF;border:1px solid var(--border)}
+.ga-map[hidden]{display:none}
+#ga-map-canvas{position:absolute;inset:0;overflow:hidden}
+.ga-map-legend{position:absolute;left:10px;top:10px;z-index:30;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.95);border:1px solid var(--border);color:var(--text);font:800 12px 'Nunito',sans-serif;display:flex;flex-direction:column;gap:4px;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ga-map-legend span{display:flex;align-items:center;gap:7px}
+.ga-map-legend i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.ga-map-line{position:absolute;left:10px;right:10px;bottom:10px;z-index:30;padding:8px 12px;border-radius:12px;background:rgba(255,255,255,.95);border:1px solid var(--border);color:var(--text);font:800 13px 'Nunito',sans-serif;pointer-events:none;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.ga-map .maplibregl-ctrl-bottom-right{bottom:44px}
+.ga-map-note{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;padding:20px 30px;border-radius:16px;background:#fff;border:2px solid #FDBA74;color:var(--text);font:900 20px 'Nunito',sans-serif;white-space:nowrap;pointer-events:none;box-shadow:0 10px 30px rgba(0,0,0,.18)} /* desktop tile-tap note, middle of the map (28 Nov, option C) */
+.ga-map-note.open{display:block}
+/* Guest tiles (pin tap): phone = light bottom sheet; desktop = panel inside the map, right side */
+.ga-tiles-dim{position:fixed;inset:0;background:rgba(20,30,25,.45);z-index:1000;display:none}
+.ga-tiles{position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:100%;max-width:480px;max-height:70dvh;overflow-y:auto;background:var(--bg);border-radius:22px 22px 0 0;padding:10px 16px calc(var(--sab) + 18px);z-index:1001;display:none;box-shadow:0 -8px 30px rgba(0,0,0,.18)}
+.ga-tiles.open,.ga-tiles-dim.open{display:block}
+.ga-tiles-hd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 12px}
+.ga-tiles-t{font-size:20px;font-weight:900}
+.ga-tiles-x{width:36px;height:36px;border-radius:18px;border:1px solid var(--border);background:var(--surface);font-size:18px;cursor:pointer;flex-shrink:0}
+.ga-tiles-list{display:flex;flex-direction:column;gap:10px}
+#view-auth .list-card,#view-auth .list-tile{background:var(--surface)!important;color:var(--text)}
+#view-auth .lc-desc{color:var(--muted)}
+html.on-landing,html.on-landing body{background:#EEF2EC} /* landing screen up: light base behind Safari's see-through bars (was the app's black → black strip after the phone was idle) */
+#ga-landing[hidden],#ga-post[hidden]{display:none!important} /* desktop grid (display:grid) was overriding hidden → Post a job form showed below the landing page */
+#ga-landing.ga-posting>*:not(#ga-post):not(.ga-sheet){display:none!important} /* Post a job open: only the form (phone: map hidden too, as before) */
+.ga-sheet-back{display:none}
+@media(min-width:900px){ /* desktop: the job form and sign-in take the left column, the map stays on the right (Roman, 27 Nov) */
+  #ga-landing.ga-posting>#ga-map:not([hidden]){display:block!important}
+  #ga-landing.ga-signing>*:not(.ga-sheet):not(#ga-map){display:none!important}
+  #ga-landing>.ga-sheet{display:none;position:static;transform:none;opacity:1;pointer-events:auto;transition:none;width:auto;max-width:440px;max-height:none;overflow:visible;border-radius:20px;padding:22px 24px 24px;box-shadow:0 10px 40px rgba(30,38,32,.10);border:1px solid var(--border)}
+  #ga-landing>.ga-sheet.open{display:block;transform:none}
+  #ga-landing>.ga-sheet .ga-grab{display:none}
+  #ga-landing>.ga-sheet .ga-sheet-back{display:block}
+  #ga-landing>.ga-sheet .ga-x{display:none} /* desktop: the sheet sits in the left column with "← Back" instead */
+}
+#view-auth{overflow-x:hidden;overflow-x:clip} /* the decorative glow (::after, right:-80px) made the page 80px wider than phones → sideways shift */
+.ga-map-actions{display:none}
+#ga-map:not(.gm-ready) .maplibregl-ctrl-attrib{visibility:hidden} /* map credit: shown once the map has loaded and the credit is folded into (i) (6 Dec 2026, layout shift) */
+#ga-map .maplibregl-control-container>div{z-index:30} /* zoom +/- and map credit above the pins (pins 10-20), under the tiles panel (40) and sheet (50) */
+@media(min-width:900px){
+  #view-auth .ga-wrap{max-width:1180px}
+  #ga-landing{display:grid;grid-template-columns:440px 1fr;column-gap:48px;align-items:start}
+  #ga-landing>*{grid-column:1}
+  #ga-landing>.ga-map{grid-column:2;grid-row:1 / span 12;height:620px;margin:0} /* 28 Nov: no longer sticky: it slid over the full-width footer on iPad */
+  #ga-post{max-width:440px}
+  .ga-tiles{position:absolute;left:auto;right:12px;top:12px;bottom:12px;transform:none;width:360px;max-width:none;max-height:none;border-radius:16px;padding:12px 14px;z-index:40}
+  .ga-tiles-dim{display:none!important}
+  .ga-map-actions{position:absolute;left:12px;right:12px;bottom:12px;z-index:50;background:var(--bg);border-radius:16px;padding:12px 14px 4px;box-shadow:0 8px 30px rgba(0,0,0,.18)}
+  .ga-map-actions.open{display:block}
+  .ga-map-actions .ga-choice{min-height:64px;padding:12px 16px;margin-bottom:10px}
+  /* Desktop polish (Roman, 28 Nov): full-width footer under both columns, "What is Yoodle?" left-aligned, header links */
+  #ga-landing>.auth-legal{grid-column:1 / -1;grid-row:13;max-width:none;width:100%;margin-top:40px;padding-top:18px;border-top:1px solid var(--border)}
+  #ga-landing>.ga-about{text-align:left;margin:24px 0 0;max-width:none}
+  .ga-nav{display:flex;align-items:center;gap:24px;margin-left:auto;margin-right:22px}
+  .ga-nav a{color:var(--muted);font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;text-decoration:none}
+  .ga-nav a:hover{color:var(--text)}
+}
+.ga-eyebrow{font-size:13.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);text-align:center;margin-bottom:8px}
+.ga-fork-h{font-family:'Fredoka One',cursive;font-weight:400;font-size:28px;line-height:1.2;text-align:center;color:var(--text)}
+.ga-about{max-width:420px;margin:22px auto 0;text-align:center;color:var(--muted);font-size:13.5px;line-height:1.5}
+.ga-about h2{font-size:15px;font-weight:800;margin:0 0 6px;color:inherit}
+.ga-about p{margin:0 0 8px}
+.ga-about a{color:inherit;text-decoration:underline}
+.ga-fork-sub{font-size:15px;font-weight:600;color:var(--muted);text-align:center;margin:6px 0 28px}
+.ga-choice{width:100%;min-height:98px;display:flex;align-items:center;gap:16px;padding:20px;border-radius:16px;background:var(--surface);cursor:pointer;text-align:left;font-family:'Nunito',sans-serif;margin-bottom:14px;transition:transform .15s}
+.ga-choice:active{transform:scale(.98)}
+.ga-choice-job{border:1.5px solid #F97316}
+.ga-choice-help{border:1.5px solid rgba(46,125,82,.30)}
+.ga-choice-ico{width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ga-choice-ico svg{width:24px;height:24px}
+.ga-choice-t{font-size:18px;font-weight:800;color:var(--text);margin-bottom:2px}
+.ga-choice-d{font-size:14px;font-weight:700;color:var(--muted)}
+.ga-back{background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;padding:0;align-self:flex-start;margin-bottom:12px}
+.ga-post-h{font-family:'Fredoka One',cursive;font-weight:400;font-size:26px;margin-bottom:4px}
+.ga-post-sub{font-size:14px;color:var(--muted);font-weight:600;margin-bottom:18px}
+.ga-loc-note{background:var(--sage-soft);color:var(--pink);border-radius:12px;padding:11px 14px;font-size:12.5px;font-weight:700;line-height:1.45;margin-bottom:14px}
+.ga-dim{position:fixed;inset:0;background:rgba(20,30,25,.45);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+.ga-dim.open{opacity:1;pointer-events:auto}
+.ga-sheet{position:fixed;left:50%;bottom:0;width:100%;max-width:480px;transform:translate(-50%,105%);transition:transform .3s cubic-bezier(.2,.8,.2,1);background:var(--surface);border-radius:26px 26px 0 0;padding:12px 22px calc(var(--sab) + 22px);z-index:6;max-height:92dvh;overflow-y:auto;box-shadow:0 -8px 30px rgba(0,0,0,.15)}
+.ga-sheet.open{transform:translate(-50%,0)}
+/* Close button (24 Nov 2026): replaces the drag handle, which looked swipeable but wasn't */
+.ga-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;border:none;background:var(--surface2);color:var(--muted);font-size:15px;font-weight:800;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.ga-x:active{transform:scale(.92)}
+.ga-sheet h3{padding-right:40px;margin-top:10px}
+.ga-sheet h3{font-family:'Fredoka One',cursive;font-weight:400;font-size:24px;color:var(--pink);margin-bottom:4px}
+.ga-sheet-p{font-size:14px;color:var(--muted);font-weight:600;line-height:1.5;margin-bottom:16px}
+.ga-draft{background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ga-draft b{font-size:14px;font-weight:800;display:block;word-break:break-word}
+.ga-draft span{font-size:13.5px;color:var(--muted);font-weight:700}
+.ga-draft a,.ga-draft .ga-linkbtn{font-size:14px;font-weight:800;color:var(--purple);cursor:pointer;flex-shrink:0}
+.ga-sheet .btn-google{border:1.5px solid var(--border);background:#fff;color:#1a1a1a}
+.ga-sheet .btn-apple{border:1.5px solid var(--border)} /* same outline as the Google button (24 Nov 2026) */
+.ga-sheet .auth-divider{margin:4px 0}
+.ga-sheet .btn-magic{background:var(--sage-soft);color:var(--pink)}
+.ga-sheet #ios-pwa-tip{margin-top:14px}
+.otp-wrap{display:none;flex-direction:column;gap:8px;margin-top:4px}
+.otp-row{display:flex;gap:8px}
+.otp-inp{flex:1;min-width:0;padding:15px 16px;border-radius:var(--radius);background:var(--surface);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:22px;font-weight:800;letter-spacing:6px;text-align:center;outline:none}
+.otp-inp:focus{border-color:var(--purple)}
+.otp-inp::placeholder{letter-spacing:6px;color:var(--muted);font-weight:700}
+.btn-otp{padding:15px 20px;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;border:none;cursor:pointer;white-space:nowrap}
+.btn-otp:disabled{opacity:.5;cursor:not-allowed}
+.otp-again{background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:700;cursor:pointer;text-decoration:underline;align-self:center}
+.ga-fine{font-size:12.5px;color:var(--muted);text-align:center;margin-top:14px;line-height:1.6}
+.ga-fine a{color:var(--purple);text-decoration:none}
+@media(min-width:481px){
+  .ga-sheet{bottom:50%;border-radius:26px;transform:translate(-50%,60%);opacity:0;pointer-events:none;transition:transform .25s,opacity .25s;max-width:420px}
+  .ga-sheet.open{transform:translate(-50%,50%);opacity:1;pointer-events:auto}
+  #view-auth{padding-top:33px} /* desktop: keep the space of the removed top nav */
+}
+
+/* ── MAIN APP ── */
+#view-main{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden;position:relative}
+
+/* TOP BAR */
+.top-bar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:calc(var(--sat) + 10px) 20px 10px;
+  background:rgba(245,244,239,.96);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+  border-bottom:1px solid var(--border);z-index:100;flex-shrink:0;
+}
+.top-wm{font-size:30px}
+.top-right{display:flex;align-items:center;gap:8px}
+.theme-btn{width:38px;height:38px;border-radius:50%;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;transition:transform .15s}
+.theme-btn:active{transform:scale(.92)}
+.theme-btn svg{width:19px;height:19px;display:block}
+/* View counter badge (15 Nov 2026): helpers only, all-time views of their helper profile */
+.vw-btn{display:none;align-items:center;gap:4px;height:38px;padding:0 11px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:900;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:transform .15s}
+.vw-btn.on{display:flex}
+.vw-btn.off{color:var(--muted)}
+.vw-btn svg{width:19px;height:19px;display:block}
+.vw-ttl{display:flex;align-items:center;gap:7px}.vw-ttl svg{width:19px;height:19px}
+.vw-btn:active{transform:scale(.94)}
+/* Yoodle Shield badge (26 Nov 2026): same pill as views, shown only when 1+ messages are held. Lives in the Messages header, left of the bell */
+.ct-btn{display:none} /* js/contacts.js shows it */
+.msg-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.sh-btn{color:var(--teal)}.vw-ttl.sh svg{color:var(--teal)}
+.vw-big{font-size:15px;font-weight:700;color:var(--text);line-height:1.5;margin-top:10px}
+.vw-big b{font-size:22px;font-weight:900}
+.vw-note{font-size:13px;font-weight:700;color:var(--muted);line-height:1.5;margin-top:6px}
+.jc-views{margin-top:8px;font-size:13px;font-weight:800;color:var(--muted);display:flex;align-items:center;gap:5px}.jc-views svg{width:15px;height:15px;flex-shrink:0}
+.theme-btn .ic-sun{display:none}
+body.theme-sage-dark .theme-btn .ic-sun{display:block}
+body.theme-sage-dark .theme-btn .ic-moon{display:none}
+.inv-card{padding:16px;background:var(--surface);border-radius:16px;margin-bottom:12px;border:1px solid var(--border)}
+/* Profile screen cards + buttons (13 Nov 2026): one card, one primary, one secondary. Colour lives in the icon tile only. */
+.pf-card{padding:16px;background:var(--surface);border-radius:16px;border:1px solid var(--border)}
+.pf-row{display:flex;align-items:flex-start;gap:12px}
+/* Notifications bell + sheet (15 Nov 2026): bell reuses .theme-btn; red count like the tutor app */
+.nt-btn{position:relative;flex-shrink:0}
+.nt-badge{position:absolute;top:-3px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#DC2626;color:#fff;font:800 10.5px/17px 'Nunito',sans-serif;text-align:center;display:none}
+.nt-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.nt-row{display:flex;align-items:flex-start;gap:6px;width:100%;border-bottom:1px solid var(--border)}
+.nt-col{flex:1;min-width:0} /* 6 Dec 2026: text button + .nt-foot (link, time) under it */
+.nt-main{display:flex;gap:12px;width:100%;min-width:0;padding:12px 4px 0;border:none;background:none;color:var(--text);text-align:left;font-family:'Nunito',sans-serif;cursor:pointer}
+.nt-acts{display:flex;gap:2px;padding-top:8px;flex-shrink:0}
+.nt-act{width:36px;height:36px;border-radius:50%;border:none;background:none;font-size:16px;cursor:pointer;opacity:.45;filter:grayscale(1)}
+.nt-act.on{opacity:1;filter:none;background:var(--surface2)}
+.nt-act:active{transform:scale(.9)}
+.nt-row .e{font-size:20px;width:26px;text-align:center;flex-shrink:0}
+.nt-row .nt-txt{min-width:0;flex:1}
+.nt-row b{display:block;font-size:14.5px;font-weight:800}
+.nt-row .nt-txt>span{display:block;font-size:13.5px;color:var(--muted);font-weight:600;line-height:1.4;margin-top:2px}
+.nt-foot{padding:0 4px 12px 42px} /* lines up with the text: 4px padding + 26px emoji + 12px gap */
+.nt-foot .nt-link{display:inline-block;margin-top:4px;font-size:13.5px;color:var(--lime);font-weight:800;text-decoration:none;word-break:break-word} /* its own tap target: opens the site (6 Dec 2026) */
+.nt-row small{display:block;font-size:12px;color:var(--muted);font-weight:700;margin-top:3px}
+.nt-row.unread b::after{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;background:#DC2626;margin-left:6px;vertical-align:middle}
+.pf-ic{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:20px;background:var(--surface2)}
+.pf-ic.y{background:rgba(234,179,8,.14)}.pf-ic.g{background:rgba(46,125,82,.12)}.pf-ic.b{background:rgba(37,99,235,.12)}
+.pf-t{font-size:15px;font-weight:800;color:var(--text)}
+.pf-d{font-size:13px;font-weight:700;color:var(--muted);line-height:1.5;margin-top:2px}
+.pf-btn{display:block;width:100%;margin-top:12px;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--btn-lime);background:var(--btn-lime);color:#fff;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer}
+.pf-btn.sec{background:var(--surface);color:var(--lime);border-color:var(--lime)}
+.pf-btn+.pf-btn{margin-top:8px}
+.pf-btn.idv{background:#2563EB;border-color:#2563EB} /* ID actions stay blue on every screen */
+.pf-edit{display:inline-flex;align-items:center;min-height:32px;margin:0;padding:0;background:none;border:none;color:var(--lime);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;cursor:pointer}
+.inv-row{display:flex;align-items:center;gap:12px}
+.inv-t{font-size:15px;font-weight:800;color:var(--text)}
+.inv-d{font-size:13.5px;color:var(--muted);font-weight:700;margin-top:3px;line-height:1.5}
+.inv-pts{font-size:22px;font-weight:800;color:var(--yellow);line-height:1;text-align:right}
+.inv-pts-l{font-size:11.5px;color:var(--muted);font-weight:800;text-align:right}
+.inv-btn{margin-top:12px;width:100%;min-height:48px;padding:10px 14px;border:1.5px solid var(--lime);border-radius:12px;background:var(--surface);color:var(--lime);font-weight:800;font-size:15px;cursor:pointer;font-family:inherit}
+.top-avatar{width:36px;height:36px;border-radius:50%;border:2px solid var(--purple);overflow:hidden;cursor:pointer;background:var(--surface2);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;color:var(--purple);flex-shrink:0}
+.top-avatar img{width:100%;height:100%;object-fit:cover}
+
+/* ── SHARE-AFTER-SETUP SCREEN ── */
+.live-ov{position:fixed;inset:0;z-index:1150;background:var(--bg);display:none;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.live-ov.open{display:block}
+.live-in{max-width:440px;margin:0 auto;padding:max(48px,calc(var(--sat,0px) + 32px)) 24px max(32px,calc(var(--sab,0px) + 24px));min-height:100%;display:flex;flex-direction:column;text-align:center}
+.live-emoji{font-size:56px;line-height:1;margin-bottom:14px}
+.live-title{font-size:26px;font-weight:900;color:var(--text);margin-bottom:8px}
+.live-sub{font-size:15px;font-weight:700;color:var(--muted);line-height:1.5;margin-bottom:24px}
+.live-card{text-align:left;border-radius:var(--radius);border:1.5px solid rgba(46,125,82,.18);background:var(--surface);padding:16px;margin-bottom:28px}
+.live-card-h{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.live-card-t{font-size:17px;font-weight:800;color:var(--text);margin-bottom:6px}
+.live-card-m{font-size:13.5px;font-weight:700;color:var(--muted);margin-bottom:10px}
+.live-chips{display:flex;flex-wrap:wrap;gap:6px}
+.live-chip{font-size:12px;font-weight:800;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:3px 10px}
+/* Share button icon + "Add your service prices" outline button (17 Nov 2026) */
+.live-share-ic{width:19px;height:19px;flex-shrink:0}
+.live-svc{width:100%;margin-top:12px;padding:15px;border-radius:var(--radius);border:2px solid var(--lime);background:rgba(46,125,82,.08);color:var(--lime);font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:transform .15s}
+.live-svc:active{transform:scale(.97)}
+.live-svc svg{width:19px;height:19px;flex-shrink:0}
+.live-later{margin-top:14px;background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;padding:12px;text-decoration:underline}
+
+/* ── REFERRAL MODAL ── */
+.ref-modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1100;display:none;align-items:flex-end;justify-content:center}
+.ref-modal.open{display:flex}
+.ref-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;padding:28px 24px max(28px,calc(var(--sab) + 16px));max-height:85dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ref-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.ref-title{font-size:22px;font-weight:800}
+.ref-balance{text-align:center;background:linear-gradient(135deg,rgba(92,138,106,.10),rgba(74,158,122,.10));border:1.5px solid rgba(92,138,106,.20);border-radius:20px;padding:24px;margin-bottom:20px}
+.ref-pts-big{font-size:48px;font-weight:800;color:var(--yellow);line-height:1}
+.ref-pts-label{font-size:14px;color:var(--muted);font-weight:800;margin-top:4px}
+.ref-stats{display:flex;gap:10px;margin-bottom:20px}
+.ref-stat{flex:1;background:var(--surface2);border-radius:14px;padding:14px;text-align:center}
+.ref-stat-v{font-size:20px;font-weight:800;color:var(--lime)}
+.ref-stat-l{font-size:12.5px;color:var(--muted);font-weight:800;margin-top:2px}
+.ref-how{margin-bottom:20px}
+.ref-how-t{font-size:15px;font-weight:800;margin-bottom:10px}
+.ref-step{display:flex;gap:10px;align-items:flex-start;margin-bottom:10px}
+.ref-step-n{width:24px;height:24px;border-radius:50%;background:var(--btn-a);color:#fff;font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.ref-step-t{font-size:14px;color:var(--muted);font-weight:700;line-height:1.5}
+.ref-link-box{background:var(--surface2);border:1.5px solid var(--border);border-radius:14px;padding:14px;display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.ref-link-url{flex:1;font-size:14px;font-weight:800;color:var(--text);word-break:break-all}
+.ref-copy-btn{background:var(--btn-a);color:#fff;border:none;border-radius:10px;padding:10px 16px;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:inherit}
+.ref-share-btn{width:100%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;font-family:inherit}
+.ref-coming{background:var(--surface2);border-radius:14px;padding:16px;margin-top:16px}
+.ref-coming-t{font-size:14px;font-weight:800;margin-bottom:6px;color:var(--teal)}
+.ref-coming-d{font-size:13.5px;color:var(--muted);font-weight:700;line-height:1.5}
+
+/* VIEWS */
+.app-view{display:none;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+.app-view.active{display:flex}
+
+/* ── MAP VIEW ── */
+#app-map{position:relative}
+#map{flex:1;width:100%;background:#E8E8E0;z-index:1;min-height:0}
+html:not(.ml-css) #map>*{visibility:hidden} /* until maplibre-gl.css has applied */
+.maplibregl-map{background:#E8E8E0;font-family:'Nunito',sans-serif}
+.maplibregl-ctrl-attrib{font-size:10.5px}
+.map-locate-btn{position:absolute;bottom:20px;right:16px;z-index:10;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--border);display:flex;align-items:center;justify-content:center;cursor:pointer;pointer-events:all;transition:all .2s;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.1)}
+.map-locate-btn:active{border-color:var(--teal);background:rgba(74,158,122,.12);transform:scale(.93)}
+.map-locate-btn.locating svg{animation:spin .8s linear infinite}
+.map-locate-btn.located svg{color:var(--teal)}
+.yoodle-pin{background:none;border:none}
+.pin-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;border:3px solid rgba(255,255,255,.7);box-shadow:0 3px 12px rgba(0,0,0,.12);cursor:pointer;transition:transform .15s}
+.pin-dot:active{transform:scale(1.15)}
+.pin-dot.pin-pulse::after{content:'';position:absolute;width:36px;height:36px;border-radius:50%;border:2px solid;animation:pulse 1.5s ease-out infinite;opacity:0}
+@keyframes pulse{0%{transform:scale(1);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+.user-ring{width:20px;height:20px;border-radius:50%;background:rgba(74,158,122,.9);border:3px solid white;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+
+/* ── LIST VIEW ── */
+#app-list{overflow:hidden;position:relative}
+.list-header{padding:16px 20px 10px;flex-shrink:0}
+.list-h{font-size:22px;font-weight:800;margin-bottom:2px}
+.list-sub{font-size:14px;color:var(--muted)}
+.list-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:0 20px 20px;-webkit-overflow-scrolling:touch}
+.jobs-grid{display:flex;flex-direction:column;gap:8px;padding-top:16px}
+
+/* compact list card */
+.list-card{background:var(--surface);border-radius:var(--radius-sm);padding:14px 16px;border:1.5px solid var(--border);cursor:pointer;transition:transform .15s;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:6px}
+.list-card::before{content:'';position:absolute;top:0;left:0;bottom:0;width:3px;background:var(--jc,var(--purple))}
+.list-card:active{transform:scale(.98)}
+/* dark mode (27 Nov 2026): list view page grey like the top bar, job / helper / pro tiles black like the selected toggle */
+body.theme-sage-dark #app-list{background:var(--surface)}
+body.theme-sage-dark .list-card,body.theme-sage-dark .list-tile{background:#000!important}
+.lc-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:3px}
+.lc-cat{font-size:11.5px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;color:var(--jc,var(--purple));display:flex;align-items:center;gap:4px;flex-shrink:0}
+.lc-budget{font-size:17px;font-weight:800;color:var(--lime);white-space:nowrap;flex-shrink:0}
+.lc-title{font-size:15px;font-weight:800;line-height:1.3;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-desc{font-size:13.5px;color:var(--text2);line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:8px}
+.desc-retry{min-height:44px;padding:0 6px;border:0;background:none;color:var(--lime);font:inherit;font-weight:800;text-decoration:underline;cursor:pointer}
+.list-more{grid-column:1/-1;width:100%;padding:13px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer}
+.lc-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lc-poster{display:flex;align-items:center;gap:5px;min-width:0}
+.lc-av{width:20px;height:20px;border-radius:50%;background:var(--surface2);font-size:10.5px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex-shrink:0}
+.lc-name{font-size:12.5px;font-weight:800;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lc-meta{font-size:12.5px;color:var(--muted);white-space:nowrap;flex-shrink:0}
+/* JOB CARD */
+.job-card{background:var(--surface);border-radius:var(--radius);padding:18px 18px 16px;border:1.5px solid var(--border);cursor:pointer;transition:transform .15s;position:relative;overflow:hidden;flex-shrink:0}
+.job-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--jc,var(--purple))}
+.job-card:active{transform:scale(.98)}
+.jc-badge{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;padding:4px 10px;border-radius:100px;background:var(--badge-bg,rgba(0,0,0,.04));color:var(--jc,var(--purple));margin-bottom:10px}
+.jc-top{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:6px}
+.jc-title{font-size:16px;font-weight:800;line-height:1.3;flex:1;padding-right:10px}
+.jc-budget{font-size:18px;font-weight:800;color:var(--lime);white-space:nowrap}
+.jc-desc{font-size:14px;color:var(--text2);line-height:1.5;margin-bottom:12px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* 3-dot overflow menu */
+/* Soft green + next to the message box (Roman, 25 Dec 2026). Plan: chats with a contact (js/plans.js), groups and teams (js/team-jobs.js). Photo: where photos can be sent, class cp-ok (js/chat-photos.js) */
+#chat-add,#chat-add #pn-btn,#chat-add #cp-btn{display:none}
+#chat-modal.nc-chat #chat-add,#chat-modal.cp-ok #chat-add{display:block;flex-shrink:0}
+#chat-modal.chat-opening #chat-more-wrap,#chat-modal.chat-opening #chat-input-bar{visibility:hidden} /* js/chat.js chatOpening() */
+#chat-modal.nc-chat #pn-btn,#chat-modal.cp-ok #cp-btn{display:flex}
+#chat-plus{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--surface2);background:color-mix(in srgb,var(--btn-a) 16%,var(--surface));color:var(--lime);display:flex;align-items:center;justify-content:center;cursor:pointer}
+#chat-plus svg{width:22px;height:22px}
+#chat-add-menu{top:auto;bottom:54px;left:0;right:auto}
+#chat-add-menu button{min-height:48px;font-size:15px}
+#chat-add-menu svg{width:22px;height:22px;flex:none;color:var(--lime)}
+/* Message row: above the iPhone's home bar. The box wraps and grows to 9 lines (22px each), less on a small screen with the keyboard open, then scrolls (chatFit in js/chat.js) */
+#chat-input-bar{padding:12px 16px max(12px,var(--sab));border-top:1px solid var(--border);display:flex;align-items:flex-end;gap:8px;flex-shrink:0;background:var(--surface)}
+#chat-input{flex:1;min-width:0;display:block;resize:none;padding:10px 16px;border-radius:22px;background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;line-height:22px;height:45px;max-height:clamp(45px,calc(80vh - 188px),221px);overflow-y:auto;overflow-wrap:anywhere;outline:none}
+.card-menu-wrap{position:relative;z-index:10}
+.card-menu-btn{width:32px;height:32px;border-radius:50%;background:transparent;border:none;color:var(--muted);font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s;line-height:1;padding:0}
+.card-menu-btn:hover,.card-menu-btn:active{background:var(--surface2)}
+.card-menu-drop{display:none;position:absolute;top:36px;right:0;background:var(--surface2);border:1.5px solid var(--border);border-radius:var(--radius-sm);min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.08);overflow:hidden;z-index:20}
+.card-menu-drop.open{display:block}
+.card-menu-drop button{width:100%;padding:13px 16px;background:none;border:none;color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;text-align:left;cursor:pointer;display:flex;align-items:center;gap:10px;transition:background .12s}
+.card-menu-drop button:active{background:var(--surface)}
+.card-menu-drop button.destructive{color:#DC5046}
+.card-menu-drop .menu-divider{height:1px;background:var(--border);margin:0}
+.jc-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.jc-poster{display:flex;align-items:center;gap:6px}
+.poster-av{width:26px;height:26px;border-radius:50%;background:var(--surface2);overflow:hidden;font-size:12.5px;display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--muted);flex-shrink:0}
+.poster-av img{width:100%;height:100%;object-fit:cover}
+.poster-nm{font-size:13.5px;font-weight:700;color:var(--muted)}
+.jc-loc{font-size:12.5px;color:var(--muted);display:flex;align-items:center;gap:3px}
+
+/* ── POST JOB ── */
+#app-post{overflow:hidden}
+#app-postjob{overflow:hidden}
+.post-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 20px calc(var(--sab) + 20px);-webkit-overflow-scrolling:touch}
+.section-h{font-size:22px;font-weight:800;margin-bottom:20px}
+.form-g{margin-bottom:16px}
+.form-lbl{display:block;font-size:13.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin-bottom:8px}
+.form-inp,.form-ta{width:100%;padding:14px 16px;border-radius:var(--radius-sm);background:var(--surface);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:600;outline:none;transition:border-color .15s;-webkit-appearance:none;appearance:none}
+.form-inp:focus,.form-ta:focus{border-color:var(--purple)}
+.form-ta{resize:none;height:100px}
+.loc-row{display:flex;gap:8px;align-items:stretch}
+.loc-autocomplete-wrap{position:relative;flex:1;min-width:0}
+.loc-suggestions{position:absolute;top:calc(100% + 4px);left:0;right:0;background:var(--surface2);border:1.5px solid var(--purple);border-radius:var(--radius-sm);z-index:500;overflow:hidden;box-shadow:0 8px 32px rgba(0,0,0,.1);display:none}
+.loc-suggestions.open{display:block}
+.loc-suggestion{padding:13px 14px;font-size:14px;font-weight:700;color:var(--text);cursor:pointer;border-bottom:1px solid var(--border);line-height:1.4}
+.loc-suggestion:last-child{border-bottom:none}
+.loc-suggestion:active{background:rgba(92,138,106,.10)}
+.loc-suggestion .sug-main{font-size:14px;font-weight:800}
+.loc-suggestion .sug-sub{font-size:12.5px;color:var(--muted);margin-top:2px}
+.btn-gps{padding:0 14px;border-radius:var(--radius-sm);background:var(--surface);border:1.5px solid var(--border);color:var(--teal);cursor:pointer;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:6px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;flex-shrink:0;min-height:50px}
+.btn-gps:active{border-color:var(--teal);background:rgba(74,158,122,.06)}
+.btn-gps:disabled{opacity:.5;cursor:not-allowed}
+.loc-status{font-size:12.5px;font-weight:700;margin-top:6px;min-height:16px;line-height:1.5;word-break:break-word}
+.loc-status.verified{color:var(--lime)}
+.loc-status.manual{color:var(--yellow)}
+.loc-status.loading{color:var(--muted)}
+.list-radius-btn{padding:6px 14px;border-radius:100px;background:var(--surface2);border:1.5px solid var(--border);font-size:13.5px;font-weight:800;color:var(--muted);cursor:pointer;white-space:nowrap;font-family:'Nunito',sans-serif;transition:all .15s;flex-shrink:0}
+.list-radius-btn.active{background:rgba(92,138,106,.10);border-color:var(--purple);color:var(--purple)}
+.btn-primary{width:100%;padding:16px;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border:none;cursor:pointer;transition:opacity .15s,transform .15s;margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-primary:active{transform:scale(.97);opacity:.9}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── MY JOBS ── */
+#app-myjobs{overflow:hidden}
+.myjobs-inner{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 20px calc(var(--sab) + 20px);-webkit-overflow-scrolling:touch}
+.jx-chips{display:flex;flex-wrap:wrap;gap:8px}
+.jx-help{font-size:13px;color:var(--muted);font-weight:600;margin:-2px 0 8px;line-height:1.4}
+.jx-chip{padding:9px 14px;border-radius:var(--radius-sm);border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;line-height:1.2}
+.jx-chip.on{border-color:var(--btn-a);background:rgba(92,138,106,.10)}
+.jx-note{font-size:13px;color:var(--muted);font-weight:700;margin-top:6px;line-height:1.5}
+.jx-max{font-weight:600}
+.jx-warn{color:#B7791F;font-weight:800}
+.act-h{font-size:13px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:10px 2px 0}
+.act-h:first-child{margin-top:0}
+
+/* ── PROFILE ── */
+#app-profile{overflow:hidden}
+.profile-scroll{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 20px calc(var(--sab) + 20px);-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+.profile-hero{text-align:center;padding:20px 0 16px}
+.profile-av{width:64px;height:64px;border-radius:50%;border:3px solid var(--purple);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:800;color:var(--purple);background:var(--surface2);flex-shrink:0}
+.profile-av img{width:100%;height:100%;object-fit:cover}
+.profile-nm{font-size:22px;font-weight:800;margin-bottom:4px}
+.profile-em{font-size:14px;color:var(--muted)}
+.settings-l{display:flex;flex-direction:column;gap:2px}
+.setting-i{display:flex;align-items:center;justify-content:space-between;padding:16px;background:var(--surface);font-size:15px;font-weight:700;cursor:pointer;min-height:54px}
+.setting-i:first-child{border-radius:var(--radius) var(--radius) var(--radius-sm) var(--radius-sm)}
+.setting-i:last-child{border-radius:var(--radius-sm) var(--radius-sm) var(--radius) var(--radius)}
+.btn-so{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;background:var(--surface);color:#DC5046;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;border:1.5px solid rgba(220,80,70,.35);cursor:pointer;margin-top:20px}
+.set-gear{flex-shrink:0;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1.5px solid var(--border);color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.set-gear:active{transform:scale(.94)}
+.btn-del{display:block;margin:14px auto 0;background:none;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:700;text-decoration:underline;cursor:pointer}
+.em-card{padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border);display:none}
+.em-row{display:flex;align-items:center;gap:14px}
+.em-t{font-size:15px;font-weight:800;color:var(--text)}
+.em-d{font-size:13.5px;font-weight:600;color:var(--muted);line-height:1.5;margin-top:3px}
+.sw{position:relative;width:52px;height:30px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw span{position:absolute;inset:0;border-radius:99px;background:var(--border);transition:background .2s;cursor:pointer}
+.sw span::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}
+.sw input:checked+span{background:var(--btn-a)}
+.sw input:checked+span::after{transform:translateX(22px)}
+.sw input:focus-visible+span{outline:2px solid var(--purple);outline-offset:2px}
+.del-ov{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:1500;display:none;align-items:flex-end;justify-content:center}
+.del-ov.open{display:flex}
+.del-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:26px 26px 0 0;padding:22px 22px calc(var(--sab) + 22px);color:var(--text)}
+.del-sheet h3{font-size:21px;font-weight:800;margin-bottom:8px}
+.del-sheet p{font-size:14.5px;color:var(--muted);font-weight:600;line-height:1.5;margin-bottom:10px}
+.del-sheet ul{font-size:14px;color:var(--text);font-weight:600;line-height:1.6;margin:0 0 14px 20px}
+.del-inp{width:100%;padding:14px 16px;border-radius:var(--radius-sm);background:var(--surface2);border:1.5px solid var(--border);color:var(--text);font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;letter-spacing:2px;outline:none;margin-bottom:12px}
+.del-inp:focus{border-color:#DC5046}
+.del-row{display:flex;gap:10px}
+.del-row button{flex:1;padding:15px;border-radius:var(--radius);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;border:none}
+.del-cancel{background:var(--surface2);color:var(--text);border:1.5px solid var(--border)!important}
+.del-go{background:#C0392B;color:#fff}
+.del-go:disabled{opacity:.45;cursor:not-allowed}
+
+/* ── MESSAGES ── */
+#app-messages{overflow:hidden}
+
+/* ── BOTTOM NAV ── */
+.bottom-nav{
+  display:flex;align-items:center;justify-content:space-around;
+  padding:8px 0 var(--sab);
+  background:rgba(245,244,239,.97);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);z-index:200;flex-shrink:0;
+  position:relative;/* own stacking context: fixes Android compositing overlap */
+}
+.nav-i{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;cursor:pointer;border:none;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.3px;transition:color .15s;flex:1;min-height:44px;justify-content:center;white-space:nowrap}
+.nav-i.active{color:var(--purple)}
+body:not(.theme-sage-dark) .nav-i.active{color:#2E4A38}
+.nav-i.nav-post{color:var(--muted)}
+.nav-i.nav-post.active{color:var(--muted)}
+.nav-i svg{width:22px;height:22px;flex-shrink:0}
+
+/* FAB */
+.fab{position:absolute;bottom:16px;right:16px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:#fff;font-size:26px;display:none;align-items:center;justify-content:center;cursor:pointer;box-shadow:0 4px 20px rgba(92,138,106,.25);transition:transform .15s;z-index:50}
+.fab:active{transform:scale(.91)}
+
+/* ── MODALS: fixed so they cover full viewport ── */
+.modal-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;display:none;align-items:flex-end;justify-content:center}
+.modal-ov.open{display:flex}
+.modal-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;padding:24px 24px max(24px,calc(var(--sab) + 16px));max-height:90vh;max-height:90dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.modal-handle{width:40px;height:4px;border-radius:2px;background:var(--border);margin:0 auto 20px}
+.modal-title{font-size:22px;font-weight:800;margin-bottom:6px;word-break:break-word;overflow-wrap:break-word}
+.modal-meta{font-size:14px;color:var(--muted);margin-bottom:16px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.modal-desc{font-size:15px;line-height:1.6;margin-bottom:22px;word-break:break-word;overflow-wrap:break-word}
+.modal-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px}
+.modal-pill{background:var(--surface2);border-radius:14px;padding:14px;text-align:center}
+.modal-pill-l{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px}
+.modal-pill-v{font-size:18px;font-weight:800}
+
+/* ── UTILS ── */
+.modal-meta svg{flex-shrink:0;vertical-align:-2px}
+.star-btn{width:48px;height:48px;border:none;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0;-webkit-tap-highlight-color:transparent}
+.star-btn:active{transform:scale(.92)}
+.star-btn svg{width:36px;height:36px;transition:fill .12s,stroke .12s}
+svg.star-on{fill:var(--yellow);stroke:var(--yellow)}
+svg.star-off{fill:none;stroke:#4a4a4a}
+.empty{text-align:center;padding:60px 20px;color:var(--muted)}
+.empty-ico{font-size:48px;margin-bottom:12px}
+.empty-t{font-size:18px;font-weight:800;margin-bottom:8px;color:var(--text)}
+.empty-d{font-size:14px;line-height:1.6}
+.toast{
+  position:fixed;top:calc(var(--sat) + 70px);
+  left:50%;transform:translateX(-50%) translateY(-12px);
+  background:var(--surface2);border:1.5px solid var(--border);
+  padding:11px 22px;border-radius:100px;font-size:14px;font-weight:800;
+  z-index:2000;opacity:0;transition:all .28s;
+  white-space:normal;pointer-events:none;max-width:calc(100vw - 48px);text-align:center;
+}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.loading{text-align:center;padding:50px;color:var(--muted)}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spinner{width:22px;height:22px;border:2.5px solid var(--border);border-top-color:var(--purple);border-radius:50%;animation:spin .75s linear infinite;display:inline-block}
+
+/* conversation row */
+.conv-row{display:flex;align-items:center;gap:12px;padding:14px 16px;background:var(--surface);border-radius:var(--radius-sm);border:1.5px solid var(--border);cursor:pointer;transition:transform .15s;margin-bottom:8px}
+.conv-row:active{transform:scale(.98)}
+.conv-body{flex:1;min-width:0}
+.conv-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:3px}
+.conv-name{font-size:14px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conv-time{font-size:12.5px;color:var(--muted);font-weight:700;flex-shrink:0}
+.conv-title{font-size:13.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:2px}
+.conv-preview{font-size:13.5px;color:#888;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── OTHER USER PROFILE MODAL ── */
+.op-ov{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1100;display:none;align-items:flex-end;justify-content:center}
+.op-ov.open{display:flex}
+.op-sheet{width:100%;max-width:480px;background:var(--surface);border-radius:28px 28px 0 0;max-height:90vh;max-height:90dvh;display:flex;flex-direction:column;overflow:hidden}
+.op-hdr{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+.op-hdr-wm{font-family:'Fredoka One',cursive;font-size:22px;line-height:1}
+/* The X that closes a card: one look everywhere (26 Dec 2026). Drawn here, so the ✕ in the button is only a fallback. */
+.x-btn{position:relative;flex-shrink:0;width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);font-size:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.x-btn::before,.x-btn::after{content:'';position:absolute;left:50%;top:50%;width:22px;height:2.5px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%) rotate(45deg)}
+.x-btn::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.x-btn:active{opacity:.7}
+.x-btn.sm{width:36px;height:36px}
+.x-btn.sm::before,.x-btn.sm::after{width:18px}
+/* at the top right of a card; stays there while the card scrolls */
+.ct-x{position:sticky;top:0;z-index:3;height:0;display:flex;justify-content:flex-end}
+.ct-x .x-btn{margin-top:-10px}
+.ct-x+.modal-title,#ct-body .modal-title,#ct-body .ct-top{padding-right:52px}
+#ct-body .cn-mid>.ct-sub:first-child{padding:0 48px}
+.op-hdr-act{display:flex;align-items:center;gap:10px}
+.op-share{width:44px;height:44px;padding:0;border:none;border-radius:50%;background:var(--x-bg);color:var(--text);display:flex;align-items:center;justify-content:center;flex-shrink:0;cursor:pointer} /* Save and Share, same size as the X beside them */
+.op-share svg{width:21px;height:21px;display:block}
+.op-share[aria-pressed=true]{color:var(--lime)}
+.op-share:active{opacity:.7}
+.op-scroll{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:20px 20px calc(var(--sab) + 28px);display:flex;flex-direction:column;gap:16px}
+.op-scroll>*{flex-shrink:0} /* long helper bios: don't squeeze (and clip) the stats/bio cards: let the sheet scroll */
+.op-foot{position:sticky;bottom:calc(-1*(var(--sab) + 28px));z-index:2;margin:auto -20px calc(-1*(var(--sab) + 28px));padding:12px 20px calc(var(--sab) + 16px);background:var(--surface);border-top:1px solid var(--border)}
+.op-foot-btn{width:100%;min-height:50px;padding:12px 16px;border:none;border-radius:var(--radius);background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;font:800 16px 'Nunito',sans-serif;cursor:pointer;overflow-wrap:anywhere}
+.op-hero{display:flex;align-items:center;gap:14px}
+.op-av{width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0}
+/* ID verification badge */
+.idv-chip{display:inline-flex;align-items:center;gap:3px;margin-left:5px;background:var(--idv-soft);color:var(--idv);border:1px solid var(--idv-line);font-family:'Nunito',sans-serif;font-size:11.5px;font-weight:800;line-height:1.5;padding:0 8px;border-radius:100px;white-space:nowrap;vertical-align:middle}
+#p-idv .idv-chip{margin-left:0}
+.rtw-bolt{position:absolute;right:-5px;top:-5px;width:17px;height:17px;border-radius:50%;background:#F5B82E;border:2px solid #fff;color:#1a1200;font:900 9px/1 'Nunito',sans-serif;display:flex;align-items:center;justify-content:center;z-index:1}
+.rtw-pulse::after{content:'';position:absolute;inset:-3px;border-radius:50%;border:2.5px solid #F5B82E;pointer-events:none;animation:rtwPing 2s ease-out infinite}
+@keyframes rtwPing{0%{transform:scale(1);opacity:.9}100%{transform:scale(1.9);opacity:0}}
+@media (prefers-reduced-motion:reduce){.rtw-pulse::after{animation:none;opacity:.8}}
+.rtw-in{font-size:19px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.rtw-chip{display:inline-flex;align-items:center;gap:3px;margin-left:5px;background:rgba(245,184,46,.14);color:#B7860B;border:1px solid rgba(245,184,46,.45);font-family:'Nunito',sans-serif;font-size:11.5px;font-weight:800;line-height:1.5;padding:0 8px;border-radius:100px;white-space:nowrap;vertical-align:middle}
+body.theme-sage-dark .rtw-chip{color:#F5B82E}
+.rtw-card{border-radius:16px;border:1px solid var(--border);background:var(--surface);padding:16px}
+.rtw-seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.rtw-seg button{border:1.5px solid var(--border);border-radius:12px;padding:10px;background:var(--surface);color:var(--muted);font:800 14px 'Nunito',sans-serif;cursor:pointer}
+.rtw-seg button small{display:block;font-weight:700;font-size:11.5px;margin-top:2px}
+.rtw-seg button.on{border-color:#F5B82E;color:#B7860B;background:rgba(245,184,46,.10)}
+body.theme-sage-dark .rtw-seg button.on{color:#F5B82E}
+.idv-tick{position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:#2563EB;border:2px solid #fff;color:#fff;font:900 9px/1 'Nunito',sans-serif;display:flex;align-items:center;justify-content:center}
+.idv-li{display:flex;gap:10px;font-size:14px;font-weight:700;color:var(--text2);line-height:1.45;margin-bottom:9px}
+.idv-li>span:first-child{flex-shrink:0;width:20px;text-align:center}
+#idv-go:disabled{opacity:.45;cursor:default}
+.op-name{font-size:20px;font-weight:800;line-height:1.2;word-break:break-word;overflow-wrap:break-word}
+.op-active{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:6px}
+.op-active .dot{width:8px;height:8px;border-radius:50%;background:var(--muted);opacity:.6;flex:none}
+.op-active.on{color:var(--text)}
+.op-active.on .dot{background:#22C55E;opacity:1}
+.op-bio{background:var(--surface2);border-radius:var(--radius-sm);border:1.5px solid var(--border);padding:14px 16px;word-break:break-word;overflow-wrap:break-word}
+.op-bio-lbl{font-size:11.5px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.op-bio-text{font-size:14px;font-weight:600;color:var(--text2);line-height:1.7;word-break:break-word;overflow-wrap:break-word}
+.clip{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--n,3);overflow:hidden}
+.clip.open{display:block;white-space:pre-line} /* open: the lines and lists as the member wrote them */
+.clip-b{display:block;align-self:flex-start;min-height:36px;padding:4px 12px 4px 0;border:none;background:none;color:var(--lime);font:800 14.5px 'Nunito',sans-serif;cursor:pointer}
+.clip-b[hidden]{display:none}
+#m-desc+.clip-b{margin:-20px 0 16px}
+/* A member's profile (26 Dec 2026, Roman): who, one text, skills, then one row for each thing they have (js/other-profile.js opRow) */
+.op-hero.big .op-av{width:56px;height:56px;border:none;font-size:23px}
+.op-facts{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-top:4px;font-size:14px;font-weight:800}
+.op-facts .op-active{margin-top:0}
+.op-text{font-size:15px;line-height:1.5}
+.op-sk{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.op-sk>*{font:800 12.5px/1.5 'Nunito',sans-serif;color:var(--purple);background:rgba(92,138,106,.08);border:1px solid rgba(92,138,106,.18);border-radius:100px;padding:3px 10px}
+.op-sk>button{cursor:pointer}
+.op-sk .x,.op-sk.all>button,.clip.open~.op-sk>button{display:none}
+.op-sk.all .x,.clip.open~.op-sk .x{display:inline}
+.op-r{border-top:1px solid var(--border)}
+.op-rh{width:100%;display:flex;align-items:center;gap:12px;min-height:62px;padding:8px 0;border:none;background:none;color:var(--text);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
+.op-ri{width:38px;height:38px;flex:none;border-radius:50%;background:var(--surface2);color:var(--lime);display:flex;align-items:center;justify-content:center}
+.op-ri svg{width:20px;height:20px}
+.op-rt{flex:1;min-width:0}
+.op-rt b{display:block;font-size:15.5px;font-weight:800;line-height:1.3}
+.op-rt small{display:block;font-size:13px;font-weight:700;line-height:1.35;color:var(--muted);overflow-wrap:anywhere}
+.op-rv{flex:none;font-size:13.5px;font-weight:800;color:var(--lime)}
+.op-rc{flex:none;color:var(--muted);font-size:20px;font-weight:800;transition:transform .2s}
+.op-rh[aria-expanded=true] .op-rc{transform:rotate(90deg)}
+.op-rb{padding:0 0 8px 50px}
+.op-rb[hidden]{display:none}
+.op-end{display:flex;align-items:center;gap:8px;padding-top:10px;border-top:1px solid var(--border);font-size:13px;color:var(--muted)}
+.op-end button{min-height:32px;padding:0;border:none;background:none;color:var(--muted);font:700 13px 'Nunito',sans-serif;text-decoration:underline;cursor:pointer}
+.hp-rate-line{display:flex;gap:4px;max-width:420px}
+.hp-rate-type{flex:1 1 auto;min-height:44px;padding:0 4px;white-space:nowrap;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font:800 clamp(12.5px,3.7vw,14px) 'Nunito',sans-serif;cursor:pointer}
+.hp-rate-type[aria-pressed=true]{border-color:var(--lime);background:rgba(46,125,82,.08);color:var(--lime)}
+#hp-rate-box{width:130px;height:48px;margin-bottom:10px;box-sizing:border-box;display:flex;align-items:center;gap:6px;padding:0 14px;background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm)}
+#hp-rate-box span{font-size:15px;font-weight:800;color:var(--muted)}
+#hp-rate{width:100%;min-width:0;background:none;border:none;outline:none;color:var(--text);font:800 18px 'Nunito',sans-serif;-moz-appearance:textfield;appearance:textfield}
+#hp-rate::-webkit-inner-spin-button,#hp-rate::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.op-bio-empty{font-size:14px;color:var(--muted);font-style:italic;font-weight:600}
+
+@media(min-width:481px){
+  body{box-shadow:0 0 0 1px var(--border)}
+  html{background:#050505}
+
+  /* Constrain auth buttons on desktop so they don't stretch full viewport */
+  .auth-btns{max-width:380px}
+  .magic-wrap{max-width:380px}
+  .auth-divider{max-width:380px;width:100%}
+  .auth-legal{max-width:420px}
+
+  /* Show desktop intro strip */
+  .desktop-strip{display:flex!important}
+
+  /* Reorder desktop: wordmark → tagline → headline → 1-2-3 → sign-in */
+  .auth-wm{order:2}
+  .auth-tag{order:3}
+  .auth-h{order:4}
+  .desktop-strip{order:5}
+  .auth-sub{order:6}
+  .auth-btns{order:7}
+  .auth-legal{order:8}
+  #ios-pwa-tip{order:9}
+}
+
+/* Desktop intro strip: hidden on mobile, shown on desktop via media query above */
+.desktop-strip{
+  display:none;
+  width:100%;max-width:680px;
+  gap:0;align-items:stretch;
+  background:var(--surface);border:1.5px solid var(--border);
+  border-radius:var(--radius);margin-bottom:36px;
+  overflow:hidden;position:relative;z-index:1;flex-shrink:0;
+}
+.ds-step{
+  flex:1;padding:22px 18px;text-align:center;
+  display:flex;flex-direction:column;align-items:center;gap:0
+}
+.ds-num{
+  width:36px;height:36px;border-radius:50%;
+  background:linear-gradient(135deg,var(--btn-a),var(--btn-b));
+  color:#fff;font-size:16px;font-weight:800;font-family:'Fredoka One',cursive;
+  display:flex;align-items:center;justify-content:center;
+  margin-bottom:10px;flex-shrink:0
+}
+.ds-title{font-size:14px;font-weight:800;margin-bottom:5px;color:var(--text)}
+.ds-desc{font-size:12.5px;color:var(--muted);font-weight:600;line-height:1.55}
+.ds-div{width:1px;background:var(--border);align-self:stretch;flex-shrink:0}
+/* ── FIND A HELPER ── */
+.hs-btn{display:flex;align-items:center;gap:6px;height:38px;padding:0 13px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;white-space:nowrap;max-width:210px;transition:transform .15s}
+.hs-btn:active{transform:scale(.96)}
+.hs-btn.nav-hide{display:none}
+.hs-btn svg{width:16px;height:16px;flex-shrink:0;color:var(--purple)}
+.hs-btn #hs-label,.hs-btn #ps-label{overflow:hidden;text-overflow:ellipsis}
+.hs-btn.on{background:#F59E0B;border-color:#F59E0B;color:#1E2620}
+.hs-btn.on svg{color:#1E2620}
+/* ── ONE FILTER BUTTON (15 Nov 2026): "🔍 Filter", orange outline; widens to show the pick ── */
+.fs-btn{border-color:#F58A07;background:var(--surface)}
+.fs-btn svg{color:#F58A07}
+/* Pro pick uses the same amber button as helpers and services (27 Nov 2026: Roman; was orange #F58A07 + white text via .pro-on) */
+.fs-back{border:none;background:none;padding:0 4px 0 0;font:900 15px 'Nunito',sans-serif;color:var(--muted);cursor:pointer}
+.fs-pane{display:none}.fs-pane.on{display:block}
+.fs-choice{display:flex;align-items:center;gap:12px;width:100%;padding:16px 14px;margin-bottom:10px;border:1.5px solid var(--border);border-radius:14px;background:var(--surface);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer;color:var(--text)}
+.fs-choice:active{transform:scale(.98)}
+.fs-choice .e{font-size:28px;flex-shrink:0}
+.fs-choice b{display:block;font-size:16px;font-weight:900}
+.fs-choice small{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.fs-choice.help{border-color:rgba(245,158,11,.55)}
+.fs-choice.pro{border-color:rgba(245,138,7,.55)}
+.fs-ready{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.fs-fast{margin-top:14px;padding:12px;border-radius:14px;border:1.5px dashed rgba(245,184,46,.6);background:rgba(245,184,46,.06)}
+.fs-fast b{display:block;font-size:15px;font-weight:900;color:var(--text)}
+.fs-fast span{display:block;font-size:12.5px;font-weight:700;color:var(--muted);line-height:1.4;margin-top:2px}
+.fs-ready .hs-cat{justify-content:center}
+#fs-help .hs-grid{gap:6px}#fs-help .hs-cat{padding:8px 9px}#fs-help .hs-cat .e{font-size:17px}
+.fs-fast{margin-top:12px;padding:10px 12px}
+.fs-ready .hs-cat{border-color:rgba(245,184,46,.6);background:rgba(245,184,46,.08)}
+.fs-ready .hs-cat.on{border-color:#F59E0B;background:rgba(245,158,11,.16)}
+.fs-sep{font-size:11px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:2px 0 8px}
+.fs-become{display:block;width:100%;margin-top:14px;padding:12px 4px 2px;border:none;border-top:1px dashed var(--border);background:none;font:800 14px 'Nunito',sans-serif;color:#B45F06;cursor:pointer;text-align:center}
+body.theme-sage-dark .fs-become{color:#F58A07}
+.fs-become-box p{font-size:14.5px;font-weight:700;line-height:1.5;color:var(--text);margin:4px 0 14px}
+.fs-become-box .row{display:flex;gap:8px}
+.fs-become-box .row button{flex:1;padding:12px;border-radius:12px;font:800 14.5px 'Nunito',sans-serif;cursor:pointer}
+.fs-go{border:0;background:#F58A07;color:#fff}
+.fs-cancel{border:1px solid var(--border);background:transparent;color:var(--muted)}
+.hs-x{margin-left:2px;width:20px;height:20px;border-radius:50%;background:rgba(0,0,0,.14);display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0;position:relative}
+/* ✕ tap area 44×44 px (Apple minimum), icon unchanged: taps near the ✕ clear the filter instead of opening the menu (27 Nov 2026) */
+.hs-x::before{content:'';position:absolute;inset:-12px;border-radius:50%}
+.hs-ov{display:none;position:absolute;inset:0;z-index:150;background:rgba(20,30,24,.28)}
+.hs-ov.open{display:block}
+.hs-pop{position:absolute;top:calc(var(--sat) + 64px);right:12px;width:min(380px,calc(100% - 24px));max-height:calc(100% - var(--sat) - 150px);overflow-y:auto;background:var(--surface);border:1.5px solid var(--border);border-radius:18px;box-shadow:0 12px 34px rgba(0,0,0,.22);padding:14px;animation:hsIn .16s ease-out}
+@keyframes hsIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.hs-head{display:flex;align-items:center;justify-content:space-between}
+.hs-head b{font-size:17px;font-weight:900;color:var(--text)}
+.hs-sub{font-size:12px;font-weight:800;color:var(--muted);margin:2px 0 12px;text-transform:uppercase;letter-spacing:.8px}
+.hs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.hs-cat{display:flex;align-items:center;gap:7px;min-width:0;padding:11px 9px;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);font-family:'Nunito',sans-serif;font-size:13.5px;font-weight:800;color:var(--text);cursor:pointer;text-align:left}
+.hs-cat .e{font-size:18px;flex-shrink:0}
+.hs-cat .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hs-cat .n{margin-left:auto;flex-shrink:0;font-size:12px;font-weight:900;color:var(--purple);background:var(--surface2);border-radius:100px;padding:1px 8px}
+.hs-cat.zero{opacity:.55}
+.hs-cat.zero .n{color:var(--muted)}
+.hs-cat.on{border-color:#F59E0B;background:rgba(245,158,11,.10)}
+/* helper pins while a category is chosen: matches glow amber, the rest fade */
+.hs-pin-glow{background:#F59E0B!important;border-color:#fff!important;color:#1E2620!important;animation:hsGlow 1.6s ease-in-out infinite}
+@keyframes hsGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,158,11,.75),0 0 12px 3px rgba(245,158,11,.55)}50%{box-shadow:0 0 0 9px rgba(245,158,11,0),0 0 20px 7px rgba(245,158,11,.75)}}
+.hs-pin-dim{opacity:.3}
+/* App guest mode (Step 6, 30 Nov 2026): iOS app (and staging ?app=1) signed out → the member map with guest data. js/guest-map.js */
+.ag-signin{display:none}
+body.app-guest .ag-signin{display:flex;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));color:#fff;border-color:transparent;padding:0 16px}
+body.app-guest #vw-btn,body.app-guest #map-idv-cta,body.app-guest #yoodi-fab,body.app-guest #browse-toggle,
+body.app-guest .bottom-nav .nav-i:not(#ni-post),body.app-guest .fs-fast,body.app-guest #fs-help .fs-back{display:none!important}
+body.app-guest .bottom-nav{justify-content:center}
+body.app-guest #map-overlay-ring,body.app-guest #map-overlay-mask,body.app-guest #map-radius-corner{display:none!important} /* no member search ring for guests: the guest map is Toronto & GTA */
+body.app-guest #map-locate-btn{opacity:.4;filter:grayscale(1);pointer-events:none!important} /* shown so the map looks complete, but greyed and does nothing for guests (Roman, 30 Nov) */
+body.app-guest .ga-dim{z-index:3000}
+body.app-guest .ga-sheet{z-index:3001}
+.ag-welcome{position:absolute;left:12px;right:12px;bottom:74px;z-index:500;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:14px 46px 14px 16px;color:var(--text);font:700 14.5px/1.45 'Nunito',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.3)}
+.ag-welcome button{position:absolute;right:10px;top:10px;width:30px;height:30px;border-radius:50%;border:1.5px solid var(--border);background:var(--surface2);color:var(--text);font:900 14px 'Nunito',sans-serif;cursor:pointer;padding:0}
+@media (prefers-reduced-motion:reduce){.hs-pin-glow{animation:none;box-shadow:0 0 14px 5px rgba(245,158,11,.7)}}
+/* ── FIND A PRO (Oct 2026): colours copied from pro.yoodle.ca: --accent #EA6A12, --accent-d #C4560B, black top bar; app now uses a yellower orange #F58A07 / #B45F06 so it never looks like the red job pins (25 Nov 2026) ── */
+.ps-btn{background:#000;border-color:#F58A07;color:#F58A07}
+.ps-btn svg{color:#F58A07}
+.ps-btn #ps-label{font-weight:900;letter-spacing:.5px}
+.ps-btn.on{background:#F58A07;border-color:#F58A07;color:#fff}
+.ps-btn.on svg{color:#fff}
+.ps-pop .hs-grid{grid-template-columns:1fr}
+.ps-pop .hs-head b{color:#B45F06}
+body.theme-sage-dark .ps-pop .hs-head b{color:#F58A07}
+.ps-cat .n{color:#B45F06;background:rgba(245,138,7,.12)}
+body.theme-sage-dark .ps-cat .n{color:#F58A07}
+.ps-cat.on{border-color:#F58A07;background:rgba(245,138,7,.10)}
+.ps-empty{grid-column:1/-1;font-size:13.5px;font-weight:700;color:var(--muted);padding:6px 2px}
+.ps-pin-glow{animation:psGlow 1.6s ease-in-out infinite}
+@keyframes psGlow{0%,100%{box-shadow:0 0 0 0 rgba(245,138,7,.75),0 0 12px 3px rgba(245,138,7,.55)}50%{box-shadow:0 0 0 9px rgba(245,138,7,0),0 0 20px 7px rgba(245,138,7,.75)}}
+@media (prefers-reduced-motion:reduce){.ps-pin-glow{animation:none;box-shadow:0 0 0 3px rgba(245,138,7,.9),0 0 18px 7px rgba(245,138,7,.8)!important}} /* paid PRO match: no pulse → stronger halo than free pros' steady one (26 Nov 2026) */
+/* map legend (replaces the count card): static colours, no numbers */
+.map-legend{background:rgba(255,255,255,.93);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--border);border-radius:16px;padding:10px 14px;display:flex;flex-direction:column;gap:6px;box-shadow:0 4px 16px rgba(0,0,0,.1)}
+body.theme-sage-dark .map-legend{background:rgba(20,26,22,.93)}
+/* Map "Stay safe, choose ID verified" card: top right, opposite the legend (13 Nov 2026). Same card for every member. */
+.map-idv-cta{position:absolute;top:24px;right:16px;z-index:10;display:flex;align-items:center;gap:10px;max-width:170px;background:rgba(255,255,255,.95);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--idv-line);border-radius:16px;padding:9px 12px 9px 10px;box-shadow:0 4px 16px rgba(0,0,0,.1);font-family:'Nunito',sans-serif;text-align:left;cursor:pointer}
+.map-idv-cta .mic-av{position:relative;width:34px;height:34px;border-radius:50%;background:#5C8A6A;border:2.5px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.2);color:#fff;font-weight:900;font-size:14px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.map-idv-cta .mic-h{font-size:10.5px;font-weight:800;letter-spacing:1px;color:var(--idv);text-transform:uppercase}
+.map-idv-cta .mic-t{font-size:13.5px;font-weight:900;color:var(--text);line-height:1.25}
+body.theme-sage-dark .map-idv-cta{background:rgba(20,26,22,.93)}
+/* App: the Stay safe card shows only where the ID check can be bought in the app (1.1+, a storefront with the product: html.iap-idv,
+   set by js/id-verification.js). App 1.0 and other storefronts keep it hidden (Apple in-app purchase rules; Roman, 22 Dec 2026). Badges still show. */
+html.native-app:not(.iap-idv) .map-idv-cta{display:none}
+/* iOS app: no "Become a PRO" sign-up link; Pro plans are sold on pro.yoodle.ca (Apple 3.1.1; Roman, decision 1, 4 Dec 2026). Pro pins and listings still show. */
+html.native-app .fs-become{display:none}
+body.theme-sage-dark .map-idv-cta .mic-av,body.theme-sage-dark .map-idv-cta .idv-tick{border-color:#141A16}
+.map-legend div{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:800;color:var(--muted);white-space:nowrap}
+.map-legend .ml-h{font-size:10.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:1px}
+.map-legend i{width:10px;height:10px;border-radius:50%;flex-shrink:0;display:inline-block}
+/* neighbour (non-agency) job pins glow red: steady halo is inline; new jobs (<48h) pulse,
+   others pulse 3x on the first map render then settle. Agency pins don't glow. */
+.job-glow-new{animation:jobGlow 1.6s ease-in-out infinite}
+.job-glow-intro{animation:jobGlow 1.6s ease-in-out 3}
+@keyframes jobGlow{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,.75),0 0 12px 3px rgba(220,38,38,.55)}50%{box-shadow:0 0 0 9px rgba(220,38,38,0),0 0 20px 7px rgba(220,38,38,.75)}}
+@media (prefers-reduced-motion:reduce){.job-glow-new,.job-glow-intro{animation:none}}
+.top-bar{gap:10px}
+.top-right{min-width:0}
+.hs-btn{min-width:0;flex-shrink:1}
+@media (max-width:380px){.hs-btn{padding:0 10px;font-size:13.5px}}
+@media (max-width:350px){.top-right .hs-btn svg{display:none}.hs-btn{padding:0 9px}}
+.top-right .hs-btn,.top-right .theme-btn{flex-shrink:0}.top-right .hs-btn.on{flex-shrink:1}
+.ys-pcats{display:flex;flex-wrap:wrap;gap:8px}
+.ys-pcats button{padding:8px 13px;border-radius:100px;border:1.5px solid var(--border);background:var(--surface2);color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;transition:all .15s}
+.ys-pcats button.on{border-color:var(--purple);background:rgba(92,138,106,.10);color:var(--purple)}
+.tc-armed{box-shadow:0 0 0 3px rgba(234,179,8,.6)!important}
+/* Direct-contact safety tip in chat */
+.safety-tip{--tip-bg:#FFF6E6;--tip-bd:#F2D49B;--tip-tx:#7A5410;background:var(--tip-bg);border:1.5px solid var(--tip-bd);color:var(--tip-tx);border-radius:16px;padding:12px 14px;margin-bottom:14px;font-size:13.5px;font-weight:700;line-height:1.45}
+body.theme-sage-dark .safety-tip{--tip-bg:#2A2110;--tip-bd:#5A4520;--tip-tx:#F0CF8A}
+.safety-tip b{font-weight:900;display:block;margin-bottom:4px;font-size:14px}
+.safety-tip p{margin:0 0 6px}
+.safety-tip ul{margin:6px 0 8px;padding-left:18px}
+.st-link{background:none;border:none;padding:0;font-family:'Nunito',sans-serif;font-size:inherit;font-weight:800;color:var(--idv);cursor:pointer}
+.st-link.st-rep2{color:inherit;text-decoration:underline}
+.safety-tip .st-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px}
+.safety-tip .st-rep{background:none;border:none;padding:4px 0;color:inherit;font-family:'Nunito',sans-serif;font-weight:800;font-size:13px;text-decoration:underline;cursor:pointer}
+.safety-tip .st-got{background:transparent;border:1.5px solid var(--tip-bd);color:var(--tip-tx);border-radius:100px;padding:5px 12px;font-family:'Nunito',sans-serif;font-weight:800;font-size:12.5px;cursor:pointer}
+</style>
+</head>
+<body>
+<!-- MAIN APP -->
+<div id="view-main">
+  <div class="top-bar">
+    <div class="wordmark top-wm"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
+    <div class="top-right">
+      <button class="hs-btn fs-btn" id="hs-btn" onclick="hsToggle()" aria-label="Filter the map: helpers or professionals">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <span id="hs-label">Filter</span>
+        <span id="hs-x" class="hs-x" style="display:none" onclick="event.stopPropagation();fsClear()" aria-label="Clear filter">✕</span>
+      </button>
+      <!-- order (27 Nov 2026, Rhea): Filter · views · light/dark. Filter shows on Browse (map and list) only: js/navigation.js -->
+      <button class="vw-btn" id="vw-btn" onclick="openViewPanel()" aria-label="Views of your helper profile"><span id="vw-ic" aria-hidden="true"></span><span id="vw-n">0</span></button>
+      <button class="theme-btn" id="theme-btn" onclick="toggleTheme()" aria-label="Switch light/dark mode" title="Switch light/dark mode">
+        <svg class="ic-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <svg class="ic-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4.5"/><line x1="12" y1="1.5" x2="12" y2="3.5"/><line x1="12" y1="20.5" x2="12" y2="22.5"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1.5" y1="12" x2="3.5" y2="12"/><line x1="20.5" y1="12" x2="22.5" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      </button>
+      <button class="hs-btn fs-btn ag-signin" id="ag-signin" onclick="openAuthSheet('signin')">Sign in</button> <!-- app guest mode only (Step 6) -->
+    </div>
+  </div>
+
+  <!-- NOTIFICATIONS sheet (15 Nov 2026): opened from the bell in the top bar. Filled by renderNotifList(). -->
+  <div class="modal-ov" id="nt-sheet" onclick="if(event.target===this)closeOv('nt-sheet')">
+    <div class="modal-sheet" role="dialog" aria-label="Notifications" style="max-height:85dvh">
+      <div class="nt-head"><div class="modal-title" style="margin:0">Notifications</div><button type="button" class="x-btn" onclick="closeOv('nt-sheet')" aria-label="Close">✕</button></div>
+      <div style="text-align:right;margin:4px 0 2px"><button id="nt-markall" class="pf-edit" onclick="markAllNotifsRead()">Mark all as read</button></div>
+      <div id="nt-list"></div>
+    </div>
+  </div>
+
+  <!-- VIEWS popup (15 Nov 2026): opened from the eye badge -->
+  <div id="vw-ov" class="hs-ov" onclick="if(event.target===this)closeViewPanel()">
+    <div class="hs-pop" role="dialog" aria-label="Your views">
+      <div class="hs-head"><b class="vw-ttl" id="vw-ttl">Your views</b><button type="button" class="x-btn sm" onclick="closeViewPanel()" aria-label="Close">✕</button></div>
+      <div id="vw-body"></div>
+    </div>
+  </div>
+
+  <!-- FILTER popup (15 Nov 2026): step 1 = helper or professional; then skills / trades -->
+  <div id="hs-ov" class="hs-ov" onclick="if(event.target===this)hsClose()">
+    <div class="hs-pop" id="fs-pop" role="dialog" aria-label="Filter">
+      <div class="fs-pane on" id="fs-start">
+        <div class="hs-head"><b>What do you need?</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-sub">Pick one</div>
+        <button class="fs-choice help" onclick="fsStep('help')"><span class="e">🤝</span><span><b>Find a helper in the community</b><small>Neighbours · ready today or tomorrow</small></span></button>
+        <button class="fs-choice pro" onclick="fsStep('pro')"><span class="e">🧰</span><span><b>Find me a professional</b><small>Plumbers, electricians, HVAC &amp; more</small></span></button>
+      </div>
+      <div class="fs-pane" id="fs-help">
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a helper</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div id="hs-grid" class="hs-grid" style="margin-top:12px"></div>
+        <div class="fs-fast"><b>⚡ Need someone fast?</b><span>Everyone above takes jobs. These helpers are on standby and can start right away.</span>
+          <div id="hs-ready" class="fs-ready"></div></div>
+      </div>
+      <div class="fs-pane ps-pop" id="fs-pro">
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('start')" aria-label="Back">‹</button>Find a Pro</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <div class="hs-sub" id="ps-sub">Yoodle Pros</div>
+        <div id="ps-grid" class="hs-grid"></div>
+        <button class="fs-become" onclick="fsStep('become')">Are you a pro? Become a PRO →</button>
+      </div>
+      <div class="fs-pane fs-become-box" id="fs-become">
+        <div class="hs-head"><b><button class="fs-back" onclick="fsStep('pro')" aria-label="Back">‹</button>Become a PRO</b><button type="button" class="x-btn sm" onclick="hsClose()" aria-label="Close">✕</button></div>
+        <p>This will leave <b>yoodle.ca</b> and take you to <b>pro.yoodle.ca</b> to set up your professional account. Sign in with the same email you use on Yoodle.</p>
+        <div class="row"><button class="fs-cancel" onclick="fsStep('pro')">Cancel</button><button class="fs-go" id="fs-go" onclick="fsBecomePro()">Continue</button></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAP VIEW -->
+  <div class="app-view active" id="app-map">
+    <div style="position:relative;flex:1;display:flex;flex-direction:column;min-height:0">
+      <div id="map"></div>
+      <!-- Locate button: bottom right, like Google/Apple Maps -->
+      <button class="map-locate-btn" onclick="locateUser()" title="Find my location" id="map-locate-btn">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" style="color:var(--teal);transition:color .2s">
+          <path d="M12 2L4.5 20.29l.71.71L12 18l6.79 3 .71-.71z" fill="currentColor"/>
+        </svg>
+      </button>
+      <!-- Map/List toggle pill: bottom center -->
+      <button id="browse-toggle" onclick="toggleBrowseMode()" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;pointer-events:all;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span style="font-size:14px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif">List</span>
+      </button>
+      <!-- Corner count card: bottom left -->
+      <!-- Map legend: top left: static colours, who is who (replaced the count card, Oct 2026) -->
+      <div id="map-counts" style="position:absolute;top:24px;left:16px;z-index:10;pointer-events:none">
+        <div class="map-legend" aria-label="Map legend">
+          <div class="ml-h" id="map-radius-corner">WITHIN - KM</div>
+          <div><i style="background:#DC2626"></i>Need help</div>
+          <div><i style="background:#2563EB"></i>Job listings</div>
+          <div><i style="background:#5C8A6A"></i>Offering help</div>
+        </div>
+      </div>
+      <!-- Stay safe card: top right: shows the ✓ tick verified pins have; tap → Profile → ID verification (13 Nov 2026) -->
+      <button class="map-idv-cta" id="map-idv-cta" onclick="openIdvFromMap()" aria-label="Stay safe: choose ID verified neighbours, or get ID verified">
+        <span class="mic-av" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z"/></svg><span class="idv-tick">✓</span></span>
+        <span><span class="mic-h" style="display:block">Stay safe</span><span class="mic-t" style="display:block">Choose<br>ID verified ›</span></span>
+      </button>
+
+
+    </div>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div class="app-view" id="app-list">
+    <div style="padding:12px 16px 0;flex-shrink:0">
+      <div style="font-size:13.5px;font-weight:800;color:var(--muted);margin-bottom:10px" id="list-sub">Within - km · map area</div>
+      <!-- Tabs -->
+      <div style="display:flex;gap:6px;background:var(--surface2);border-radius:12px;padding:4px">
+        <button id="list-tab-jobs" onclick="switchListTab('jobs')" style="flex:1;padding:9px;border-radius:8px;border:1.5px solid var(--lime);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Jobs <span id="list-jobs-count" style="color:var(--purple)">0</span></button>
+        <button id="list-tab-helpers" onclick="switchListTab('helpers')" style="flex:1;padding:9px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Helpers <span id="list-helpers-count" style="color:var(--lime)">0</span></button>
+      </div>
+    </div>
+    <!-- Scrollable content -->
+    <div id="list-tab-content" style="flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 16px 80px"></div>
+    <!-- Map toggle pill -->
+    <button onclick="toggleBrowseMode()" style="position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:10;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;border-radius:100px;padding:11px 24px;cursor:pointer;display:flex;align-items:center;gap:8px;color:#fff;box-shadow:0 4px 16px rgba(92,138,106,.25)">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      <span style="font-size:14px;font-weight:800;color:#fff;font-family:'Nunito',sans-serif">Map</span>
+    </button>
+  </div>
+
+  <!-- POST FORK (+ button landing) -->
+  <div class="app-view" id="app-post">
+    <div class="post-scroll" style="display:flex;flex-direction:column;align-items:center;padding-top:36px">
+      <div style="font-size:13.5px;font-weight:800;text-transform:uppercase;letter-spacing:1.5px;color:var(--muted);margin-bottom:8px">New Listing</div>
+      <div style="font-size:22px;font-weight:800;color:var(--text);margin-bottom:32px;font-family:'Fredoka One',cursive">What would you like to post?</div>
+
+      <!-- Post a job card -->
+      <button onclick="nav('postjob')" style="width:100%;max-width:400px;min-height:95px;display:flex;align-items:center;gap:16px;padding:20px;border-radius:16px;border:1.5px solid var(--orange);background:var(--surface);cursor:pointer;margin-bottom:16px;text-align:left;font-family:'Nunito',sans-serif;transition:border-color .15s">
+        <div style="width:52px;height:52px;border-radius:14px;background:var(--orange);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#1E2620" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        </div>
+        <div>
+          <div style="font-size:17px;font-weight:800;color:var(--text);margin-bottom:2px">Post a job or task</div>
+          <div style="font-size:14px;font-weight:700;color:var(--muted)">I have a task that needs doing</div>
+        </div>
+      </button>
+
+      <!-- Find me work card (dynamic state) -->
+      <div id="fork-helper-card" style="width:100%;max-width:400px"></div>
+      <!-- Get ID verified card (any signed-in member not yet verified) -->
+      <div id="fork-idv-card" style="width:100%;max-width:400px"></div>
+    </div>
+  </div>
+
+  <!-- POST JOB FORM -->
+  <div class="app-view" id="app-postjob">
+    <div class="post-scroll">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">
+        <button onclick="nav('post')" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:0;line-height:1">←</button>
+        <div class="section-h" style="margin-bottom:0">Post a Job</div>
+      </div>
+      <input type="hidden" id="p-cat" value="">
+      <div class="form-g"><label class="form-lbl">Category</label><div id="p-cat-grid" class="ys-pcats"></div></div>
+      <div class="form-g"><label class="form-lbl">Job Title</label><input class="form-inp" id="p-title" type="text" placeholder="e.g. Help me move a couch"></div>
+      <div class="form-g"><label class="form-lbl">Description</label><textarea class="form-ta" id="p-desc" placeholder="Describe what needs doing, when, any requirements…"></textarea></div>
+      <div class="form-g"><label class="form-lbl">Budget (CAD $)</label><input class="form-inp" id="p-budget" type="number" min="0" placeholder="e.g. 50"></div>
+      <div class="form-g">
+        <label class="form-lbl">Location</label>
+        <div class="loc-row">
+          <div class="loc-autocomplete-wrap">
+        <input class="form-inp" id="p-loc" type="text" placeholder="Start typing your address…" autocomplete="off"
+              oninput="onLocInput(this.value)" onfocus="if(this.value.length>2)showLocSuggestions()" onblur="setTimeout(hideLocSuggestions,200)">
+            <div class="loc-suggestions" id="loc-suggestions"></div>
+          </div>
+          <button class="btn-gps" id="gps-btn" onclick="detectLocation()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>GPS</button>
+        </div>
+        <div class="loc-status" id="loc-status">Type an address and select from suggestions, or tap GPS</div>
+        <div id="p-gps-confirm" style="display:none;margin-top:8px;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2)">
+          <div style="font-size:15px;font-weight:600;color:var(--text);line-height:1.45;margin-bottom:10px">Is this where the job is? <b id="p-gps-confirm-addr"></b></div>
+          <div style="display:flex;gap:8px">
+            <button onclick="jobGpsConfirm(false)" style="flex:1;padding:10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--text);font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;cursor:pointer">No, I'll type it</button>
+            <button onclick="jobGpsConfirm(true)" style="flex:1;padding:10px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;cursor:pointer">Yes, that's right</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-g"><label class="form-lbl">How long should your job stay up?</label><div class="jx-help">Your job comes off the map after this day. Helpers don't see it.</div><div id="p-exp"></div></div>
+
+      <button class="btn-primary" id="post-btn" onclick="postJob()">Post Job</button>
+    </div>
+  </div>
+
+  <!-- MY JOBS -->
+  <div class="app-view" id="app-myjobs">
+    <div class="myjobs-inner">
+      <div class="section-h" style="margin-bottom:4px">Activity</div>
+      <div id="sv-list"></div><!-- Saved (js/saved.js) -->
+      <div class="jobs-grid" id="my-grid"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- PROFILE -->
+  <div class="app-view" id="app-profile">
+    <div class="profile-scroll">
+      <!-- Hero: avatar left, name right -->
+      <div style="display:flex;align-items:center;gap:16px;padding:20px 0 16px">
+        <div class="profile-av" id="pav" style="margin:0;flex-shrink:0">?</div>
+        <div style="flex:1;min-width:0">
+          <div class="profile-nm" id="pnm" style="margin-bottom:2px">-</div>
+          <div id="p-idv" style="display:none;margin:1px 0 3px"></div>
+          <div id="pem" style="font-size:13.5px;color:var(--muted)">-</div>
+          <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+            <div id="p-rating" style="font-size:13.5px;font-weight:800;color:var(--yellow)"></div>
+            <button class="pf-edit" onclick="openEditProfile()">Edit profile ›</button>
+          </div>
+        </div>
+        <!-- Settings gear (opens #settings-sheet: email, blocked users, help, delete account) -->
+        <button class="set-gear" onclick="openSettings()" aria-label="Settings and edit profile" title="Settings · edit profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
+      </div>
+
+      <!-- Helper status block (populated by loadProfile) -->
+      <div id="helper-status-block" style="margin-bottom:12px"></div>
+      <!-- Ready to work card (helpers with a Ready-to-work skill: list kept in SQL table ready_to_work_categories; populated by renderRtwBlock) -->
+      <div id="rtw-block" style="margin-bottom:12px;display:none"></div>
+      <!-- ID verification card (populated by renderIdvBlock) -->
+      <div id="idv-block" style="margin-bottom:12px"></div>
+
+      <!-- Notification tip -->
+      <div id="notif-tip" class="pf-card" style="display:none;margin-bottom:12px">
+        <div class="pf-row"><div class="pf-ic" aria-hidden="true">🔔</div>
+          <div style="flex:1;min-width:0"><div class="pf-t">Push notifications</div><div id="notif-tip-body" class="pf-d"></div></div></div>
+      </div>
+      <!-- Invite neighbours card removed 17 Nov 2026 (referral links and openReferralModal still work) -->
+      <!-- Feedback & suggestions (27 Nov 2026): one-way, js/feedback.js → admin console FEEDBACK & SUGGESTIONS.
+           Support stays a two-way chat (Yoodi → Contact support, js/support-chat.js). -->
+      <div id="fb-card" class="pf-card fb-card">
+        <div class="fb-t">💡 Feedback &amp; suggestions</div>
+        <div class="fb-d">Tell us what to improve. We read every message, but can't reply here.</div>
+        <div class="fb-box">
+          <textarea id="fb-text" maxlength="2000" rows="3" aria-label="Feedback or suggestion for the Yoodle team" oninput="fbInput()"
+            placeholder="One-way feedback and suggestions, e.g. it would be great to filter jobs by price. Need help? Chat with Yoodi, our AI assistant, on the Browse page."></textarea>
+          <button id="fb-send" class="fb-send" type="button" onclick="fbSend()" aria-label="Send feedback" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4z"/></svg></button>
+        </div>
+        <div id="fb-ok" class="fb-ok">✅ Thanks! Your feedback helps us make Yoodle better.</div>
+      </div>
+      <button class="btn-so" onclick="signOut()">Sign out</button>
+    </div>
+  </div>
+
+  <!-- MESSAGES VIEW -->
+  <div class="app-view" id="app-messages">
+    <div class="myjobs-inner">
+      <!-- Notifications bell (17 Nov 2026): moved here from the top bar; unread notifications also light the Messages tab dot -->
+      <div class="msg-head">
+        <h1 class="section-h" style="margin:0">Messages</h1>
+        <div style="display:flex;align-items:center;gap:8px;margin-left:auto">
+        <button class="vw-btn sh-btn" id="sh-btn" onclick="openShieldPanel()" aria-label="Yoodle Shield: messages held for review"><span id="sh-ic" aria-hidden="true"></span><span id="sh-n">0</span></button>
+        <button class="theme-btn nt-btn" id="nt-btn" onclick="openNotifications()" aria-label="Notifications" title="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nt-badge" id="nt-badge"></span>
+        </button>
+        </div>
+      </div>
+      <!-- Contacts and groups (Roman, 25 Dec 2026): a row above the chats, scrolls away with them -->
+      <button class="ct-btn" id="ct-btn" onclick="ctOpen()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6z"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/><circle cx="13" cy="10" r="2.3"/><path d="M9.3 16.5a3.8 3.8 0 0 1 7.4 0"/></svg><span class="ct-btn-t">Contacts and groups</span><span class="nt-badge" id="ct-badge"></span><svg class="ct-btn-go" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      <div id="conversations-list"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+  </div>
+
+  <!-- CONTACTS SCREEN (js/contacts.js): opened from the address-book icon in Messages -->
+  <div class="app-view" id="app-contacts">
+    <div class="myjobs-inner">
+      <div class="ct-head">
+        <button class="ct-back" onclick="nav('messages')" aria-label="Back to Messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="section-h" style="margin-bottom:0;flex:1">Contacts</div>
+      </div>
+      <div id="ct-list"></div>
+    </div>
+  </div>
+
+  <!-- HELPER PROFILE SCREEN -->
+  <div class="app-view" id="app-helper">
+    <div class="myjobs-inner" style="padding-bottom:40px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+        <button onclick="nav(helperEnteredFromFork?'post':'profile')" style="background:none;border:none;color:var(--muted);font-size:22px;cursor:pointer;padding:0;line-height:1">←</button>
+        <div class="section-h" style="margin-bottom:0">Helper Profile</div>
+      </div>
+
+      <!-- ADDRESS -->
+      <div class="form-g">
+        <label class="form-lbl">Your available area</label>
+        <div class="loc-row">
+          <div class="loc-autocomplete-wrap">
+          <input class="form-inp" id="hp-loc" type="text" placeholder="Start typing your address…" autocomplete="off"
+            oninput="onHPLocInput(this.value)" onfocus="if(this.value.length>2)showHPSuggestions()" onblur="setTimeout(hideHPSuggestions,200)">
+          <div class="loc-suggestions" id="hp-loc-suggestions"></div>
+          </div>
+          <button class="btn-gps" id="hp-gps-btn" onclick="hpDetectLocation()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>GPS</button>
+        </div>
+        <div class="loc-status" id="hp-loc-status">Select your area from suggestions</div>
+        <div id="hp-gps-confirm" style="display:none;margin-top:8px;padding:12px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:var(--surface2)">
+          <div style="font-size:15px;font-weight:600;color:var(--text);line-height:1.45;margin-bottom:10px">Is this your street? <b id="hp-gps-confirm-addr"></b></div>
+          <div style="display:flex;gap:8px">
+            <button onclick="hpGpsConfirm(false)" style="flex:1;padding:10px;border:1.5px solid var(--border);border-radius:var(--radius-sm);background:transparent;color:var(--text);font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;cursor:pointer">No, I'll type it</button>
+            <button onclick="hpGpsConfirm(true)" style="flex:1;padding:10px;border:none;border-radius:var(--radius-sm);background:var(--btn-a);color:#fff;font-family:'Nunito',sans-serif;font-size:14.5px;font-weight:800;cursor:pointer">Yes, that's right</button>
+          </div>
+        </div>
+        <div style="font-size:12.5px;color:var(--yellow);font-weight:700;margin-top:8px;line-height:1.5">Remember to update your location if you move, e.g. going to your cottage for the weekend.</div>
+      </div>
+
+      <!-- CATEGORIES -->
+      <div class="form-g">
+        <label class="form-lbl">What can you help with?</label>
+        <div style="font-size:13.5px;color:var(--muted);margin-bottom:10px">Select all that apply</div>
+        <div id="hp-categories" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+      </div>
+
+      <!-- BIO -->
+      <div class="form-g">
+        <label class="form-lbl" for="hp-bio">About</label>
+        <div style="font-size:13.5px;color:var(--muted);line-height:1.45;margin-bottom:10px">Tell neighbours what you can do for them: your experience, your tools and when you're free.</div><!-- the only text about a member (26 Dec 2026, Roman): not in Settings anymore -->
+        <textarea class="form-ta" id="hp-bio" placeholder="For example: I've done repairs and painting for 10 years, I have my own tools, and I'm free on weekends." style="height:110px"></textarea>
+      </div>
+
+      <!-- RATE -->
+      <div class="form-g">
+        <label class="form-lbl">Your rate for other jobs</label>
+        <div style="font-size:13.5px;color:var(--muted);margin-bottom:10px">For jobs not covered by your fixed-price services.</div>
+        <label id="hp-rate-box"><span>$</span><input id="hp-rate" type="number" min="1" inputmode="decimal" placeholder="0" aria-label="Your price" aria-describedby="hp-rate-err" oninput="onHPRateInput()"></label>
+        <div class="hp-rate-line"><!-- one line on every phone (Roman, 26 Dec 2026) -->
+          <button type="button" class="hp-rate-type" id="hprt-hourly" onclick="setHPRateType('hourly')">Hour</button>
+          <button type="button" class="hp-rate-type" id="hprt-daily" onclick="setHPRateType('daily')">Day</button>
+          <button type="button" class="hp-rate-type" id="hprt-flat" onclick="setHPRateType('flat')">Flat rate</button>
+          <button type="button" class="hp-rate-type" id="hprt-ask" onclick="setHPRateType('ask')">Ask</button>
+          <button type="button" class="hp-rate-type" id="hprt-volunteer" onclick="setHPRateType('volunteer')">Volunteer</button>
+        </div>
+        <div id="hp-rate-note" style="display:none;margin-top:8px;font-size:13.5px;font-weight:700;color:var(--muted)"></div>
+        <div id="hp-rate-err" role="alert" style="display:none;margin-top:8px;font-size:13.5px;font-weight:800;color:#DC5046"></div>
+      </div>
+
+
+      <!-- EXPIRY NOTICE -->
+      <div style="background:rgba(92,138,106,.06);border:1.5px solid rgba(92,138,106,.18);border-radius:var(--radius-sm);padding:12px 14px;margin-bottom:20px;font-size:13.5px;color:var(--muted);font-weight:700;line-height:1.6">
+        Helper listings are active for <strong style="color:var(--purple)">90 days</strong>. After that your profile is automatically hidden. Just toggle back on to renew.
+      </div>
+
+      <!-- ACTION BUTTONS -->
+      <button class="btn-primary" onclick="saveHelperProfile()">Save Helper Profile</button>
+      <button onclick="cancelHelperProfile()" style="width:100%;padding:14px;margin-top:10px;border-radius:var(--radius);background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;border:1.5px solid var(--border);cursor:pointer">Cancel</button>
+
+      <!-- Pause listing (shown only when active) -->
+      <div id="hp-pause-section" style="display:none;margin-top:24px;padding-top:20px;border-top:1px solid var(--border)">
+        <button id="hp-pause-btn" onclick="tapConfirm(this,'Tap again to confirm pause',pauseHelper)" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;color:var(--yellow);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;border:1.5px solid rgba(234,179,8,.3);cursor:pointer">Pause My Listing</button>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:8px;text-align:center;line-height:1.5">This will hide you from searches. You can resume anytime.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- FAB -->
+
+
+  <!-- BOTTOM NAV -->
+  <nav class="bottom-nav">
+    <button class="nav-i active" id="ni-map" onclick="nav('browse')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+      Browse
+    </button>
+    <button class="nav-i" id="ni-myjobs" onclick="nav('myjobs')" style="position:relative">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+      Activity
+      <span id="rating-badge" onclick="event.stopPropagation();openRatingsSheet()" style="display:none;position:absolute;top:4px;right:6px;background:var(--yellow);color:#fff;font-size:10.5px;font-weight:800;border-radius:100px;padding:2px 5px;line-height:1.2;cursor:pointer"></span>
+    </button>
+    <button class="nav-i nav-post" id="ni-post" onclick="nav('post')">
+      <div style="width:46px;height:46px;border-radius:50%;background:var(--orange);display:flex;align-items:center;justify-content:center;margin:-10px 0 -2px">
+        <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="width:24px;height:24px"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+    </button>
+    <button class="nav-i" id="ni-messages" onclick="nav('messages')" style="position:relative">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+      Messages
+      <span id="unread-badge" style="display:none;position:absolute;top:4px;right:6px;background:#E07A5F;color:#fff;font-size:10.5px;font-weight:800;border-radius:100px;padding:2px 5px;line-height:1.2"></span>
+    </button>
+    <button class="nav-i" id="ni-profile" onclick="nav('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Profile
+    </button>
+  </nav>
+</div>
+
+<!-- CHAT MODAL -->
+<div class="modal-ov" id="chat-modal" onclick="if(event.target.id==='chat-modal')closeChat()">
+  <div class="modal-sheet" style="height:80vh;display:flex;flex-direction:column;padding:0">
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border);flex-shrink:0;display:flex;align-items:center;gap:12px">
+      <div id="chat-av" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId);else if(window.grHead)grHead()" style="width:32px;height:32px;border-radius:50%;background:#5C8A6A;border:1.5px solid #fff;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;color:#fff;flex-shrink:0;cursor:pointer;font-family:'Nunito',sans-serif">?</div>
+      <div style="flex:1;min-width:0">
+        <div style="font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" id="chat-title">-</div>
+        <div style="font-size:13.5px;color:var(--muted);font-weight:700;display:flex;align-items:center;gap:4px;cursor:pointer" id="chat-other" onclick="if(activeChatDoerId)openOtherProfile(activeChatDoerId);else if(window.grHead)grHead()">-<span style="font-size:11.5px;opacity:.5">›</span></div>
+      </div>
+      <div class="card-menu-wrap" id="chat-more-wrap">
+        <button class="card-menu-btn" onclick="event.stopPropagation();toggleCardMenu(event,'chat-menu')" aria-label="More options" style="width:40px;height:40px;font-size:22px">⋮</button>
+        <div class="card-menu-drop" id="chat-menu" style="top:44px">
+          <button onclick="event.stopPropagation();closeAllCardMenus();reportFromChat()">Report</button>
+          <div class="menu-divider"></div>
+          <button class="destructive" onclick="event.stopPropagation();closeAllCardMenus();blockFromChat()">Block</button>
+        </div>
+      </div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeChat()">✕</button>
+    </div>
+    <div id="chat-actions" style="display:none;gap:8px;padding:10px 16px;border-bottom:1px solid var(--border);flex-shrink:0;background:var(--surface)"></div>
+    <div id="chat-messages" style="flex:1;overflow-y:auto;padding:16px;-webkit-overflow-scrolling:touch"></div>
+    <div id="chat-input-bar">
+      <!-- +: Plan (js/plans.js) and Photo (js/chat-photos.js). Hidden when a chat has neither (Roman, 25 Dec 2026) -->
+      <div class="card-menu-wrap" id="chat-add">
+        <button type="button" id="chat-plus" aria-label="Add a plan or photo" aria-haspopup="true" onclick="toggleCardMenu(event,'chat-add-menu')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <div class="card-menu-drop" id="chat-add-menu">
+          <button type="button" id="pn-btn" onclick="if(window.pnForm)pnForm()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Plan</button>
+          <button type="button" id="cp-btn" onclick="if(window.cpPick)cpPick()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.500" cy="9.500" r="1.600"/><path d="M4 18l5.500-5.500 3.500 3.500 3-3 4.500 4.500"/></svg>Photo</button>
+        </div>
+      </div>
+      <textarea id="chat-input" rows="1" placeholder="Type a message…" aria-label="Message" oninput="chatFit()" onkeydown="chatKey(event)"></textarea>
+      <button onclick="sendMessage()" onmousedown="event.preventDefault()" aria-label="Send" style="width:44px;height:44px;border-radius:50%;background:linear-gradient(135deg,var(--btn-a),var(--btn-b));border:none;color:white;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">↑</button>
+    </div>
+  </div>
+</div>
+
+<!-- STACKED JOBS SHEET (several jobs on one spot: opened from a count bubble on the map) -->
+<div class="modal-ov" id="stack-modal" onclick="if(event.target.id==='stack-modal')closeOv('stack-modal')">
+  <div class="modal-sheet" style="max-height:80vh;overflow-y:auto">
+    <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('stack-modal')">✕</button></div>
+    <div class="modal-title" id="stack-title" style="margin-bottom:12px">-</div>
+    <div class="jobs-grid" id="stack-list"></div>
+  </div>
+</div>
+<!-- JOB MODAL -->
+<div class="modal-ov" id="modal" onclick="closeModal(event)">
+  <div class="modal-sheet">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="modal-handle" style="margin:0"></div>
+      <div class="op-hdr-act">
+        <button type="button" class="op-share" id="m-save" style="display:none" onclick="svTap(this)"></button><!-- js/saved.js svBtn() -->
+        <button type="button" class="op-share" id="m-share" onclick="shareJob()" aria-label="Share this job" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('modal')">✕</button>
+      </div>
+    </div>
+    <div class="modal-title" id="m-title">-</div>
+    <div class="modal-meta" id="m-meta">-</div>
+    <div class="modal-desc" id="m-desc">-</div>
+    <div id="m-agency-note" style="display:none;margin:-8px 0 18px;padding:10px 12px;border-radius:12px;background:var(--surface2);color:var(--muted);font-size:13px;font-weight:700;line-height:1.45"></div>
+    <button id="m-report" onclick="reportJob()" style="display:none;margin:-14px 0 18px;padding:2px 0;background:none;border:none;color:#DC5046;font-family:'Nunito',sans-serif;font-size:12.5px;font-weight:700;text-decoration:underline;cursor:pointer">Report this job</button>
+    <div class="modal-grid">
+      <div class="modal-pill"><div class="modal-pill-l" id="m-budget-l">Budget</div><div class="modal-pill-v" id="m-budget" style="color:var(--lime)">-</div></div>
+      <div class="modal-pill" id="m-poster-pill">
+        <div class="modal-pill-l">Posted by</div>
+        <div id="m-poster" style="display:flex;align-items:center;gap:8px;margin-top:8px">-</div>
+      </div>
+    </div>
+    <div id="m-applied" style="display:none;margin:2px 0 8px;font-size:13px;font-weight:700;color:var(--muted)"></div>
+    <div style="display:flex;gap:10px;align-items:stretch;margin-top:8px">
+      <button class="btn-primary" id="m-action" onclick="jobAction()" style="flex:1;margin-top:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M7 11v8m0-8L9.5 4.5a1.8 1.8 0 0 1 3.4 1.2L12 9h6.2a2 2 0 0 1 2 2.4l-1.2 6A2 2 0 0 1 17 19H7"/><path d="M7 11H4a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h3"/></svg>I Can Help</button>
+    </div>
+    <button class="btn-destructive" id="m-unclaim" onclick="tapConfirm(this,'Tap again to unclaim',unclaimJob)" style="display:none;width:100%;padding:16px;border-radius:var(--radius);background:transparent;color:#DC5046;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;border:1.5px solid rgba(220,80,70,.25);cursor:pointer;margin-top:10px">Unclaim Job</button>
+  </div>
+</div>
+<!-- BUSINESS LISTING MODAL -->
+<div class="modal-ov" id="biz-modal" onclick="if(event.target.id==='biz-modal')closeOv('biz-modal')">
+  <div class="modal-sheet">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="modal-handle" style="margin:0"></div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('biz-modal')">✕</button>
+    </div>
+    <div style="height:4px;background:linear-gradient(90deg,#BA7517,#FAC775);border-radius:4px;margin-bottom:16px"></div>
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:12px">
+      <div id="biz-avatar" style="width:52px;height:52px;border-radius:12px;background:#FAEEDA;border:1.5px solid #BA7517;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:600;color:#633806;flex-shrink:0">G</div>
+      <div style="min-width:0">
+        <div id="biz-name" style="font-size:16px;font-weight:800;color:var(--fg)">-</div>
+        <div id="biz-category" style="font-size:14px;color:var(--muted);margin-top:2px">-</div>
+        <div style="display:inline-flex;align-items:center;gap:4px;margin-top:4px;background:#FAEEDA;padding:2px 8px;border-radius:8px">
+          <span style="font-size:12.5px;color:#854F0B;font-weight:700">SPONSORED</span>
+        </div>
+      </div>
+    </div>
+    <div id="biz-desc" style="font-size:14px;color:var(--muted);line-height:1.6;border-top:1px solid var(--surface2);padding-top:14px;margin-bottom:16px">-</div>
+    <div id="biz-actions" style="display:flex;flex-direction:column;gap:8px"></div>
+  </div>
+</div>
+<!-- RATING MODAL -->
+<div class="modal-ov" id="rating-modal">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:6px">Rate your experience</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:24px" id="rating-prompt">How did it go?</div>
+    <div style="display:flex;justify-content:center;gap:8px;margin-bottom:28px" id="rating-stars">
+      <button class="star-btn" aria-label="Rate 1 star" onclick="setRating(1)"><svg class="star-off" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button class="star-btn" aria-label="Rate 2 stars" onclick="setRating(2)"><svg class="star-off" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button class="star-btn" aria-label="Rate 3 stars" onclick="setRating(3)"><svg class="star-off" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button class="star-btn" aria-label="Rate 4 stars" onclick="setRating(4)"><svg class="star-off" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+      <button class="star-btn" aria-label="Rate 5 stars" onclick="setRating(5)"><svg class="star-off" viewBox="0 0 24 24" stroke-width="1.8" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
+    </div>
+    <button class="btn-primary" id="rating-submit-btn" onclick="submitRating()" disabled>Submit Rating</button>
+    <button onclick="closeOv('rating-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px">Skip</button>
+  </div>
+</div>
+<!-- EDIT JOB MODAL -->
+<div class="modal-ov" id="edit-modal" onclick="if(event.target.id==='edit-modal')closeOv('edit-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:20px">Edit Job</div>
+    <input type="hidden" id="edit-job-id">
+    <div class="form-g">
+      <label class="form-lbl">Job Title</label>
+      <input class="form-inp" id="edit-title" type="text" placeholder="Job title">
+    </div>
+    <div class="form-g">
+      <label class="form-lbl">Description</label>
+      <textarea class="form-ta" id="edit-desc" placeholder="Describe the job…"></textarea>
+    </div>
+    <div class="form-g">
+      <label class="form-lbl">Budget (CAD $)</label>
+      <input class="form-inp" id="edit-budget" type="number" min="0" placeholder="e.g. 50">
+    </div>
+    <div class="form-g">
+      <label class="form-lbl">Location</label>
+      <div class="loc-autocomplete-wrap">
+        <input class="form-inp" id="edit-loc" type="text" placeholder="Start typing the job address…" autocomplete="off" oninput="onEditLocInput(this.value)" onblur="setTimeout(()=>closeOv('edit-loc-suggestions'),200)">
+        <div class="loc-suggestions" id="edit-loc-suggestions"></div>
+      </div>
+      <div class="loc-status" id="edit-loc-status">To move the pin, type the new address and pick it from the suggestions</div>
+    </div>
+    <div class="form-g"><label class="form-lbl">How long should your job stay up?</label><div class="jx-help">Your job comes off the map after this day. Helpers don't see it.</div><div id="edit-exp"></div></div>
+    <button class="btn-primary" onclick="saveEdit()">Save Changes</button>
+    <button onclick="closeOv('edit-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- RENEW SHEET (Activity: expired / paused job → pick the new end date, js/job-expiry.js) -->
+<div class="modal-ov" id="renew-modal" onclick="if(event.target.id==='renew-modal')closeOv('renew-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:6px">Put your job back up</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:14px;line-height:1.5">How long should your job stay up? Helpers don't see this date.</div>
+    <input type="hidden" id="renew-job-id">
+    <div id="renew-exp" style="margin-bottom:18px"></div>
+    <button class="btn-primary" id="renew-btn" onclick="confirmRenew()">🔄 Renew</button>
+    <button onclick="closeOv('renew-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px">Not now</button>
+  </div>
+</div>
+
+<!-- CANCEL CONFIRMATION MODAL -->
+<div class="modal-ov" id="cancel-confirm-modal" onclick="if(event.target.id==='cancel-confirm-modal')closeOv('cancel-confirm-modal')">
+  <div class="modal-sheet" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div style="font-size:40px;margin-bottom:12px">🗑️</div>
+    <div class="modal-title" style="margin-bottom:8px" id="cancel-confirm-title">Cancel this job?</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:24px;line-height:1.5" id="cancel-confirm-desc">This will remove the job from the map and notify anyone who applied. This can't be undone.</div>
+    <input type="hidden" id="cancel-confirm-job-id">
+    <input type="hidden" id="cancel-confirm-type" value="job">
+    <button onclick="confirmCancelJob()" style="width:100%;padding:16px;border-radius:var(--radius);background:#DC5046;border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer" id="cancel-confirm-btn">Yes, cancel job</button>
+    <button onclick="closeOv('cancel-confirm-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px">Keep it</button>
+  </div>
+</div>
+
+<!-- APPLICANTS MODAL -->
+<div class="modal-ov" id="applicants-modal" onclick="if(event.target.id==='applicants-modal')closeOv('applicants-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applicants-modal')">✕</button></div>
+    <div class="modal-title" style="margin-bottom:4px">Interested People</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:20px" id="applicants-job-title">-</div>
+    <div id="applicants-list"><div class="loading"><div class="spinner"></div></div></div>
+  </div>
+</div>
+
+<!-- APPLIED CONFIRMATION MODAL -->
+<div class="modal-ov" id="applied-modal" onclick="if(event.target.id==='applied-modal')closeOv('applied-modal')">
+  <div class="modal-sheet" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('applied-modal')">✕</button></div>
+    <div style="font-size:48px;margin-bottom:12px">🙋</div>
+    <div class="modal-title" style="margin-bottom:6px">Applied!</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:6px" id="applied-job-title">-</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:28px">Awaiting the poster's response. You'll be notified when assigned.</div>
+    <div id="applied-push"></div><!-- turn on notifications: js/push-ask.js -->
+    <button class="btn-primary" id="applied-chat-btn" onclick="openAppliedChat()">Ask a Question</button>
+    <button id="applied-withdraw-btn" onclick="withdrawFromConfirm()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:1.5px solid rgba(220,80,70,.25);color:#DC5046;font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:10px">Withdraw Interest</button>
+  </div>
+</div>
+
+<!-- RADIUS SHEET -->
+<div class="modal-ov" id="radius-sheet" onclick="if(event.target.id==='radius-sheet')closeOv('radius-sheet')">
+  <div class="modal-sheet" style="max-height:85dvh;display:flex;flex-direction:column;padding:0">
+    <div style="padding:16px 20px 0;flex-shrink:0">
+      <div class="modal-handle"></div>
+      <!-- Tabs -->
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="display:flex;gap:0;background:var(--surface2);border-radius:var(--radius-sm);padding:4px;flex:1;min-width:0">
+        <button id="sheet-tab-jobs" onclick="switchSheetTab('jobs')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid var(--lime);background:#000;color:#fff;font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Jobs <span id="sheet-jobs-count" style="color:var(--purple)">0</span></button>
+        <button id="sheet-tab-helpers" onclick="switchSheetTab('helpers')" style="flex:1;padding:10px;border-radius:8px;border:1.5px solid transparent;background:transparent;color:var(--muted);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer">Help <span id="sheet-helpers-count" style="color:var(--lime)">0</span></button>
+      </div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeOv('radius-sheet')">✕</button>
+      </div>
+    </div>
+    <div id="sheet-content" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
+  </div>
+</div>
+
+<!-- RATINGS SHEET -->
+<div class="modal-ov" id="ratings-sheet" onclick="if(event.target.id==='ratings-sheet')closeOv('ratings-sheet')">
+  <div class="modal-sheet" style="max-height:85dvh;display:flex;flex-direction:column;padding:0">
+    <div style="padding:16px 20px 0;flex-shrink:0">
+      <div class="modal-handle"></div>
+      <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('ratings-sheet')">✕</button></div>
+      <div style="font-size:20px;font-weight:800;margin-bottom:4px;padding-right:52px">Pending Ratings</div>
+      <div style="font-size:14px;color:var(--muted);font-weight:700;margin-bottom:16px">Rate these to complete the job lifecycle</div>
+    </div>
+    <div id="ratings-sheet-list" style="flex:1;overflow-y:auto;padding:0 20px 20px;-webkit-overflow-scrolling:touch"></div>
+  </div>
+</div>
+
+<!-- SETTINGS SHEET -->
+<div class="modal-ov" id="settings-sheet" onclick="if(event.target.id==='settings-sheet')closeSettings()">
+  <div class="modal-sheet" style="max-height:90dvh">
+    <div class="modal-handle"></div>
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div style="font-size:22px;font-weight:800">Settings</div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeSettings()">✕</button>
+    </div>
+      <!-- Your profile (moved here from the Profile tab, 13 Nov 2026) -->
+      <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
+        <label class="form-lbl" for="p-name">Display Name</label>
+        <input class="form-inp" id="p-name" type="text" placeholder="Your name" style="margin-bottom:8px">
+        <button class="pf-btn" onclick="saveName()">Save name</button>
+      </div>
+      <!-- Email notifications -->
+      <div class="em-card" id="em-card">
+        <div class="em-row">
+          <div style="flex:1;min-width:0">
+            <div class="em-t">Email me about unread messages</div>
+            <div class="em-d">One email when a message has waited 30 minutes unread.</div>
+          </div>
+          <label class="sw" aria-label="Email me about unread messages"><input type="checkbox" id="em-toggle" onchange="setEmailNotifications(this.checked)"><span></span></label>
+        </div>
+      </div>
+      <!-- Blocked users -->
+      <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
+        <div style="font-size:14px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">Blocked users</div>
+        <div id="blocked-list" style="font-size:14px;color:var(--muted);font-weight:600">-</div>
+      </div>
+      <!-- Help & Support -->
+      <div style="padding:16px;background:var(--surface);border-radius:var(--radius-sm);margin-bottom:12px;border:1.5px solid var(--border)">
+        <div style="font-size:14px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px">Help &amp; Support</div>
+        <div style="display:flex;flex-direction:column;gap:10px;font-size:15px;font-weight:700">
+          <a href="mailto:support@yoodle.ca" style="color:var(--text);text-decoration:none">Contact us · <span style="color:var(--purple)">support@yoodle.ca</span></a>
+          <a href="https://yoodle.ca/faq" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">FAQ ›</a>
+          <a href="https://yoodle.ca/terms" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">Terms of Use ›</a>
+          <a href="https://yoodle.ca/privacy" target="_blank" rel="noopener" style="color:var(--text);text-decoration:none">Privacy Policy ›</a>
+        </div>
+        <div style="font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.5">To report someone, open their profile or your chat with them and tap Report. We review reports within 24 hours.</div>
+      </div>
+      <button class="btn-del" onclick="openDeleteAccount()">Delete my account</button>
+      <!-- App only: filled in by js/native-app.js (app and live-update version; 7 taps switch test phones to staging updates) -->
+      <div id="app-ver-line" onclick="appVerTap()" style="display:none;font-size:12px;color:var(--muted);text-align:center;margin-top:14px;padding:6px;-webkit-user-select:none;user-select:none"></div>
+  </div>
+</div>
+
+<!-- OTHER USER PROFILE MODAL -->
+<div class="op-ov" id="op-modal" onclick="if(event.target.id==='op-modal')closeOtherProfile()">
+  <div class="op-sheet">
+    <div class="op-hdr">
+      <div class="op-hdr-wm"><span class="ly">y</span><span class="lo1">o</span><span class="lo2">o</span><span class="ld">d</span><span class="ll">l</span><span class="le">e</span></div>
+      <div class="op-hdr-act">
+        <button type="button" class="op-share" id="op-save-btn" style="display:none" onclick="svTap(this)"></button><!-- js/saved.js svBtn() -->
+        <button type="button" class="op-share" id="op-share-btn" style="display:none" onclick="shareOtherHelperPage()" aria-label="Share this helper" title="Share"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>
+        <button type="button" class="x-btn" aria-label="Close" onclick="closeOtherProfile()">✕</button>
+      </div>
+    </div>
+    <div class="op-scroll" id="op-content">
+      <div class="loading"><div class="spinner"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- CONTACT HELPER MODAL -->
+<div class="modal-ov" id="contact-modal" onclick="if(event.target.id==='contact-modal')closeOv('contact-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="ct-x"><button type="button" class="x-btn" aria-label="Close" onclick="closeOv('contact-modal')">✕</button></div>
+    <div class="modal-title" style="margin-bottom:4px">Ask a Question</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:20px">Send a message to <strong style="color:var(--text)" id="contact-helper-name">-</strong></div>
+    <div class="form-g">
+      <label class="form-lbl">Your message</label>
+      <textarea class="form-ta" id="contact-msg" placeholder="Hi! I saw your profile and wanted to ask about…" style="min-height:100px"></textarea>
+    </div>
+    <div class="ct-foot" id="contact-team-note" style="display:none;margin-bottom:12px"></div>
+    <button class="btn-primary" onclick="submitContactHelper()">Send Message</button>
+  </div>
+</div>
+
+<!-- REFERRAL POINTS MODAL -->
+<div class="ref-modal" id="ref-modal" onclick="if(event.target.id==='ref-modal')closeReferralModal()">
+  <div class="ref-sheet">
+    <div class="ref-header">
+      <div class="ref-title">Yoodle Points</div>
+      <button type="button" class="x-btn" aria-label="Close" onclick="closeReferralModal()">✕</button>
+    </div>
+    <div class="ref-balance">
+      <div class="ref-pts-big" id="ref-pts-big">0</div>
+      <div class="ref-pts-label">points</div>
+    </div>
+    <div class="ref-stats">
+      <div class="ref-stat">
+        <div class="ref-stat-v" id="ref-count">0</div>
+        <div class="ref-stat-l">Friends Referred</div>
+      </div>
+      <div class="ref-stat">
+        <div class="ref-stat-v" id="ref-earned">0</div>
+        <div class="ref-stat-l">Points Earned</div>
+      </div>
+    </div>
+    <div class="ref-how">
+      <div class="ref-how-t">How It Works</div>
+      <div class="ref-step"><div class="ref-step-n">1</div><div class="ref-step-t">Share your link with friends and neighbours</div></div>
+      <div class="ref-step"><div class="ref-step-n">2</div><div class="ref-step-t">They sign up using your link. You <strong style="color:var(--lime)">both</strong> get <strong style="color:var(--yellow)">10 points</strong></div></div>
+      <div class="ref-step"><div class="ref-step-n">3</div><div class="ref-step-t">Points will unlock perks as Yoodle grows</div></div>
+    </div>
+    <div class="ref-link-box">
+      <div class="ref-link-url" id="ref-link-url">yoodle.ca?ref=...</div>
+      <button class="ref-copy-btn" onclick="copyRefLink()">Copy</button>
+    </div>
+    <button class="ref-share-btn" onclick="shareRefLink()">Share Your Link</button>
+  </div>
+</div>
+
+<!-- SHARE-AFTER-SETUP SCREEN -->
+<div class="live-ov" id="live-ov" role="dialog" aria-modal="true" aria-labelledby="live-title">
+  <div class="live-in">
+    <div class="live-emoji">🎉</div>
+    <div class="live-title" id="live-title">You're live on Yoodle!</div>
+    <div class="live-sub">Neighbours near you can now find you. Share your page with friends to get your first job faster.</div>
+    <div class="live-card">
+      <div class="live-card-h">What neighbours see</div>
+      <div class="live-card-t">Local Helper in <span id="live-area"></span></div>
+      <div class="live-card-m" id="live-rate"></div>
+      <div class="live-chips" id="live-chips"></div>
+    </div>
+    <div id="live-push"></div><!-- turn on notifications: js/push-ask.js -->
+    <button class="btn-primary" id="live-share-btn" onclick="shareMyHelperPage()">
+      <svg class="live-share-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+      <span id="live-share-label">Tell friends you're on Yoodle</span>
+    </button>
+    <button class="live-svc" id="live-svc-btn" style="display:none" onclick="closeLiveScreen();hsvcGoSettings('profile')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+      Add your service prices
+    </button>
+    <button class="live-later" onclick="logShare('later');closeLiveScreen()">Maybe later</button>
+  </div>
+</div>
+
+<!-- REPORT MODAL -->
+<div class="modal-ov" id="report-modal" style="z-index:1200" onclick="if(event.target.id==='report-modal')closeReport()">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:4px">Report</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:16px" id="report-sub">-</div>
+    <div id="report-reasons" style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></div>
+    <div class="form-g"><label class="form-lbl">What happened? (optional)</label><textarea class="form-ta" id="report-details" maxlength="1000" placeholder="Add any details that help us review this…"></textarea></div>
+    <label style="display:flex;gap:10px;align-items:center;font-size:14px;font-weight:700;margin-bottom:14px;cursor:pointer"><input type="checkbox" id="report-also-block" style="width:18px;height:18px;accent-color:var(--btn-a)"> Also block this person</label>
+    <button class="btn-primary" id="report-submit" onclick="submitReport()">Send report</button>
+    <button onclick="closeReport()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:4px">Cancel</button>
+    <div style="font-size:12.5px;color:var(--muted);text-align:center;line-height:1.5">We review reports within 24 hours. The person you report isn't told who reported them. If you're in danger, call 911.</div>
+  </div>
+</div>
+
+<!-- BLOCK CONFIRM -->
+<div class="modal-ov" id="block-modal" style="z-index:1200" onclick="if(event.target.id==='block-modal')closeOv('block-modal')">
+  <div class="modal-sheet" style="text-align:center">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:8px" id="block-title">Block?</div>
+    <div style="font-size:14px;color:var(--muted);margin-bottom:22px;line-height:1.5">They won't be able to message you, and you won't see each other's jobs, helper listing or conversations. They aren't notified. You can unblock anytime in Profile.</div>
+    <button id="block-go" onclick="confirmBlock()" style="width:100%;padding:16px;border-radius:var(--radius);background:#DC5046;border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer">Block</button>
+    <button onclick="closeOv('block-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:8px">Cancel</button>
+  </div>
+</div>
+
+<!-- ID VERIFICATION CONSENT (Stripe Identity) -->
+<div class="modal-ov" id="rtw-modal" onclick="if(event.target.id==='rtw-modal')closeOv('rtw-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:10px">⚡ <span id="rtw-title">Ready to work tomorrow</span></div>
+    <div id="rtw-why"></div>
+    <div id="rtw-idv" style="display:none;border:1.5px solid #F5B82E;border-radius:12px;padding:12px;background:rgba(245,184,46,.06);margin-bottom:12px">
+      <div style="font-size:14.5px;font-weight:800;color:var(--text);margin-bottom:3px"><span style="color:var(--idv)">✓</span> Verified helpers get hired first</div>
+      <div style="font-size:13.5px;font-weight:700;color:var(--muted);line-height:1.45">Get the blue ✓ on your pin and profile. $2.99 + tax, one time. Recommended, not required.</div>
+      <div style="display:flex;gap:8px;margin-top:10px">
+        <button onclick="closeOv('rtw-modal');openIdvConsent('profile')" style="flex:1;padding:10px;border-radius:10px;border:0;background:#F5B82E;color:#1a1200;font:800 14px 'Nunito',sans-serif;cursor:pointer">Verify ID</button>
+        <button onclick="rtwIdvLater()" style="flex:1;padding:10px;border-radius:10px;border:1px solid var(--border);background:transparent;color:var(--muted);font:800 14px 'Nunito',sans-serif;cursor:pointer">Maybe later</button>
+      </div>
+    </div>
+    <button id="rtw-go" class="btn-primary" style="width:100%">Turn on for tomorrow</button>
+    <div id="rtw-later" onclick="closeOv('rtw-modal')" style="display:none;text-align:center;color:var(--muted);font-weight:800;font-size:15px;padding:12px 0 2px;cursor:pointer">Not now</div>
+  </div>
+</div>
+<div class="modal-ov" id="idv-modal" onclick="if(event.target.id==='idv-modal')closeOv('idv-modal')">
+  <div class="modal-sheet">
+    <div class="modal-handle"></div>
+    <div class="modal-title" style="margin-bottom:6px">Get ID verified</div>
+    <div style="font-size:14px;color:var(--muted);line-height:1.55;margin-bottom:16px;font-weight:700">Stripe, our payments partner, checks your photo ID and a live selfie. Yoodle never sees or stores your ID or selfie.</div>
+    <div class="idv-li"><span>🪪</span>Driver's licence, passport or provincial ID card</div>
+    <div class="idv-li"><span>🤳</span>A selfie taken with your phone's camera, matched to your ID photo</div>
+    <div class="idv-li"><span>✅</span><div>Neighbours see a <span class="idv-chip" style="margin-left:0">✓ ID verified</span> badge on your profile and in chats</div></div>
+    <div class="idv-li"><span>🔁</span>Up to 3 tries included if a photo doesn't work</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;background:var(--surface2);border-radius:var(--radius-sm);padding:11px 14px;margin:14px 0;font-size:14px;font-weight:800"><span id="idv-price">$2.99 + tax</span><span id="idv-price-note" style="font-weight:700;color:var(--muted)">tax added at checkout</span></div>
+    <label style="display:flex;gap:10px;align-items:flex-start;font-size:13px;font-weight:700;color:var(--text2);line-height:1.5;margin-bottom:14px;cursor:pointer">
+      <input type="checkbox" id="idv-consent" onchange="document.getElementById('idv-go').disabled=!this.checked" style="width:19px;height:19px;flex-shrink:0;margin-top:1px;accent-color:var(--idv)">
+      <span>I'm 18 or older and agree that Stripe may process my ID and a selfie, including biometric data from my face, to verify my identity, and that Stripe shares the first and last name on my ID with Yoodle (kept private). <a href="https://yoodle.ca/privacy#id-verification" target="_blank" rel="noopener" style="color:var(--idv)">Privacy</a> · <a href="https://yoodle.ca/terms#id-verification" target="_blank" rel="noopener" style="color:var(--idv)">Terms</a></span>
+    </label>
+    <button id="idv-go" disabled onclick="startIdvPayment()" style="width:100%;padding:16px;border-radius:var(--radius);background:var(--idv);border:none;color:#fff;font-family:'Nunito',sans-serif;font-size:16px;font-weight:800;cursor:pointer">Continue to payment</button>
+    <button onclick="closeOv('idv-modal')" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px">Not now</button>
+    <div id="idv-foot" style="font-size:12px;color:var(--muted);text-align:center;font-weight:700;line-height:1.5">Non-refundable · 3 tries included. Next: Stripe's secure payment page, then Stripe's ID check.</div>
+  </div>
+</div>
+
+<!-- TERMS GATE (shown once until accepted) -->
+<div id="terms-gate" style="display:none;position:fixed;inset:0;z-index:2500;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center">
+  <div class="modal-sheet">
+    <div class="modal-title" style="margin-bottom:8px">Our Terms of Use</div>
+    <div style="font-size:14.5px;color:var(--muted);line-height:1.6;margin-bottom:12px">To keep Yoodle safe for neighbours, please review and accept our Terms of Use. Yoodle has <strong style="color:var(--text)">zero tolerance for objectionable content or abusive behaviour</strong>: posts that break the rules are removed and accounts can be suspended.</div>
+    <div style="font-size:14.5px;font-weight:800;margin-bottom:18px"><a href="https://yoodle.ca/terms" target="_blank" rel="noopener" style="color:var(--purple)">Read the Terms of Use</a> · <a href="https://yoodle.ca/privacy" target="_blank" rel="noopener" style="color:var(--purple)">Privacy Policy</a></div>
+    <button class="btn-primary" id="terms-accept" onclick="acceptTerms()">I agree</button>
+    <button onclick="signOut()" style="width:100%;padding:14px;border-radius:var(--radius);background:transparent;border:none;color:var(--muted);font-family:'Nunito',sans-serif;font-size:15px;font-weight:800;cursor:pointer;margin-top:6px">Not now. Sign out</button>
+  </div>
+</div>
+
+<!-- HOME BASE GATE (required once when there's no saved location: there is no Toronto default) -->
+<div id="home-gate" style="display:none;position:fixed;inset:0;z-index:2450;background:rgba(0,0,0,.6);align-items:flex-end;justify-content:center">
+  <div class="modal-sheet">
+    <div class="modal-title" style="margin-bottom:8px">Where's your home base?</div>
+    <div style="font-size:14.5px;color:var(--muted);line-height:1.6;margin-bottom:14px">We'll show jobs and helpers near you. Your exact location is never shown.</div>
+    <button class="btn-primary" onclick="homeUseGps()">📍 Use my location</button>
+    <div style="text-align:center;font-size:13px;font-weight:800;color:var(--muted);margin:12px 0 8px">or type your area</div>
+    <div class="loc-autocomplete-wrap">
+      <input class="form-inp" id="home-loc" type="text" placeholder="City, neighbourhood or postal code" autocomplete="off" oninput="homeLocInput(this.value)">
+      <div class="loc-suggestions" id="home-loc-suggestions" style="top:auto;bottom:calc(100% + 4px)"></div><!-- opens upward: the sheet sits at the bottom of the screen -->
+    </div>
+    <div class="loc-status" id="home-loc-status"></div>
+  </div>
+</div>
+
+<!-- SUSPENDED NOTICE -->
+<div id="suspended-gate" style="display:none;position:fixed;inset:0;z-index:2600;background:rgba(0,0,0,.7);align-items:center;justify-content:center;padding:24px">
+  <div class="modal-sheet" style="border-radius:24px;text-align:center">
+    <div class="modal-title" style="margin-bottom:8px">Account suspended</div>
+    <div style="font-size:14.5px;color:var(--muted);line-height:1.6;margin-bottom:18px">Your Yoodle account has been suspended for breaking our <a href="https://yoodle.ca/terms" target="_blank" rel="noopener" style="color:var(--purple)">Terms of Use</a>. If you think this is a mistake, email <a href="mailto:support@yoodle.ca" style="color:var(--purple)">support@yoodle.ca</a>.</div>
+    <button class="btn-primary" onclick="signOut()">Sign out</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<!-- DELETE ACCOUNT -->
+<div class="del-ov" id="del-ov" onclick="if(event.target===this)closeDeleteAccount()">
+  <div class="del-sheet" role="dialog" aria-modal="true" aria-labelledby="del-h">
+    <h3 id="del-h">Delete your account?</h3>
+    <p>This permanently removes your Yoodle account. It can't be undone.</p>
+    <ul>
+      <li>Your profile, jobs and helper listing</li>
+      <li>Your messages, applications and ratings</li>
+      <li>Your Yoodle Points and referrals</li>
+    </ul>
+    <p>Jobs you were helping with go back to the poster as open.</p>
+    <input class="del-inp" id="del-inp" type="text" autocomplete="off" autocapitalize="characters" placeholder="Type DELETE to confirm" oninput="document.getElementById('del-go').disabled=this.value.trim().toUpperCase()!=='DELETE'">
+    <div class="del-row">
+      <button class="del-cancel" onclick="closeDeleteAccount()">Cancel</button>
+      <button class="del-go" id="del-go" disabled onclick="confirmDeleteAccount()">Delete forever</button>
+    </div>
+  </div>
+</div>
+
+
+<script src="js/core-config.js?v=091611a"></script>
+<script src="js/core-state.js?v=091611a"></script>
+<script src="js/core-ui.js?v=091611a"></script>
+<script src="js/core-address.js?v=091611a"></script>
+<script src="js/map.js?v=091611a"></script>
+<script src="js/theme.js?v=091611a"></script>
+<script src="js/contact.js?v=091611a"></script>
+<script src="js/find-helper.js?v=091611a"></script>
+<script src="js/find-pro.js?v=091611a"></script>
+<script src="js/location.js?v=091611a"></script>
+<script src="js/map-pins.js?v=091611a"></script>
+<script src="js/listings.js?v=091611a"></script>
+<script src="js/analytics.js?v=091611a"></script>
+<script src="js/view-counter.js?v=091611a"></script>
+<script src="js/map-data.js?v=091611a"></script>
+<script src="js/list-view.js?v=091611a"></script>
+<script src="js/account-checks.js?v=091611a"></script>
+<script src="js/home-base.js?v=091611a"></script>
+<script src="js/report-block.js?v=091611a"></script>
+<script src="js/other-profile.js?v=091611a"></script>
+<script src="js/navigation.js?v=091611a"></script>
+<script src="js/landing.js?v=091611a"></script>
+<script src="js/auth.js?v=091611a"></script>
+<script src="js/settings.js?v=091611a"></script>
+<script src="js/tutor-link.js?v=091611a"></script>
+<script src="js/notifications.js?v=091611a"></script>
+<script src="js/session.js?v=091611a"></script>
+<script src="js/push-web.js?v=091611a"></script>
+<script src="js/realtime.js?v=091611a"></script>
+<script src="js/job-detail.js?v=091611a"></script>
+<script src="js/job-expiry.js?v=091611a"></script>
+<script src="js/job-post.js?v=091611a"></script>
+<script src="js/my-jobs.js?v=091611a"></script>
+<script src="js/job-edit.js?v=091611a"></script>
+<script src="js/profile.js?v=091611a"></script>
+<script src="js/messages.js?v=091611a"></script>
+<script src="js/chat-earlier.js?v=091611a"></script>
+<script src="js/chat-store.js?v=091611a"></script>
+<script src="js/chat.js?v=091611a"></script>
+<script src="js/new-chats.js?v=091611a"></script>
+<script src="js/chat-send.js?v=091611a"></script>
+<script src="js/contacts.js?v=091611a"></script>
+<script src="js/connect.js?v=091611a"></script>
+<script src="js/plans.js?v=091611a"></script>
+<script src="js/chat-photos.js?v=091611a"></script>
+<script src="js/people-picker.js?v=091611a"></script>
+<script src="js/groups.js?v=091611a"></script>
+<script src="js/teams.js?v=091611a"></script>
+<script src="js/group-jobs.js?v=091611a"></script>
+<script src="js/team-jobs.js?v=091611a"></script>
+<script src="js/saved.js?v=091611a"></script>
+<script src="js/share-card.js?v=091611a"></script>
+<script src="js/reactions.js?v=091611a"></script>
+<script src="js/message-menu.js?v=091611a"></script>
+<script src="js/id-verification.js?v=091611a"></script>
+<script src="js/ready-to-work.js?v=091611a"></script>
+<script src="js/helper-profile.js?v=091611a"></script>
+<script src="js/share.js?v=091611a"></script>
+<script src="js/ratings.js?v=091611a"></script>
+<script src="js/push-prompts.js?v=091611a"></script>
+<script src="js/push-ask.js?v=091611a"></script>
+<script src="js/referrals.js?v=091611a"></script>
+<script src="js/feedback.js?v=091611a"></script>
+<script src="js/home-services.js?v=091611a"></script>
+<script src="js/yoodi.js?v=091611a"></script>
+<script src="js/support-chat.js?v=091611a"></script>
+<script src="js/swipe-actions.js?v=091611a"></script>
+<script src="pro-frame.js?v=091611a"></script>
+</body>
+</html>
