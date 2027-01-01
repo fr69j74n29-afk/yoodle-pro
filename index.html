@@ -1064,7 +1064,7 @@ $('btn-verify').onclick = async () => {
 
 $('btn-back').onclick = e => { e.preventDefault(); $('step-code').classList.add('hidden'); $('step-email').classList.remove('hidden'); };
 
-async function signOut(){ await sb.auth.signOut({scope:'local'}); } // this device only; account deletion stays global
+async function signOut(){ try { localStorage.removeItem(OPP_KEY); } catch (_) {} await sb.auth.signOut({scope:'local'}); } // this device only; account deletion stays global
 
 /* ---------- app start / stop ---------- */
 function showLanding(){
@@ -1072,7 +1072,7 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1579,9 +1579,25 @@ function maybeReloadPros(){
 // The glow fades out past neighbourhood zoom, so it can't be read street by street.
 // Total = ALL members within the pro's travel radius (on the map or not), count only, rounded down to 10s
 // (Roman, 30 Oct: "show total members … just don't want to disclose their location"). Under 20 → no number.
+// Pulled once a day, not every time the map opens or moves (Roman, 1 Jan 2027: it only shows the direction). Kept on this device for
+// this account; a new business address or travel radius pulls a new one. If a pull fails, the last one stays and the next map load tries again.
+const OPP_KEY = 'yoodle_pro_glow', OPP_MS = 24 * 3600e3;
+let _oppFor = '', _oppAt = 0, _oppBusy = '';
 async function loadOpp(km){
+  const mine = [me.id, myPro.lat, myPro.lng, km].join('|');
+  const fresh = () => _oppFor === mine && oppData && Date.now() - _oppAt < OPP_MS && _oppAt <= Date.now();
+  if (_oppFor !== mine) {
+    oppData = null; _oppFor = mine; _oppAt = 0;
+    try { const c = JSON.parse(localStorage.getItem(OPP_KEY) || 'null'); if (c && c.for === mine && c.data) { oppData = c.data; _oppAt = c.at; } } catch (_) {}
+  }
+  drawOpp(); renderProPins();
+  if (fresh() || _oppBusy === mine) return;
+  _oppBusy = mine;
   const { data, error } = await sb.rpc('get_pro_opportunity_glow', { p_radius_km: Math.min(150, Math.max(30, km * 3)) });
-  oppData = error ? null : data;
+  if (_oppBusy === mine) _oppBusy = '';
+  if (_oppFor !== mine || error || !data) return;   // signed out or moved meanwhile, or the pull failed
+  oppData = data; _oppAt = Date.now();
+  try { localStorage.setItem(OPP_KEY, JSON.stringify({ for: mine, at: _oppAt, data })); } catch (_) {}
   drawOpp(); renderProPins();
 }
 function drawOpp(){
@@ -2508,7 +2524,7 @@ $('del-go').onclick = async () => {
   if (error) return setMsg('msg-del', _planMsg(error) || 'Couldn’t delete your account. Please email support@yoodle.ca.', 'err');
   $('del-sheet').classList.remove('open');
   try { localStorage.clear(); } catch(_) {}
-  await sb.auth.signOut(); toast('Your account was deleted.');
+  await signOut(); toast('Your account was deleted.');
 };
 
 /* ---------- ID verification (Stripe Identity, Oct 2026) ----------
