@@ -593,7 +593,7 @@
           </ul>
           <button class="btn btn-primary plan-go" type="button" data-plan="pro">Choose Pro</button>
         </div>
-        <p class="fine">Prices in CAD, plus HST. Founder price stays locked while your subscription stays active. Limited spots per area start with paid plans. We'll let you know as soon as paid plans open — founder spots go first come, first served.</p>
+        <p class="fine"><span id="plan-cur">Prices in Canadian dollars, plus HST.</span> Founder price stays locked while your subscription stays active. Founder spots go first come, first served.</p>
       </div>
     </div>
 
@@ -1035,7 +1035,7 @@ function handleOpen(){
 const PLAN_ERR = {
   not_signed_in: 'Please sign in again.', no_pro_profile: 'Set up your Pro profile first.',
   not_approved: 'Paid plans open once your Pro profile is approved.',
-  postal_code_required: 'Add your postal code to your business address (Profile → Save changes), then try again.',
+  postal_code_required: 'Add your postal code or ZIP code to your business address (Profile → Save changes), then try again.',
   no_trade: 'Pick your trade first.', already_subscribed: 'You already have a plan — use the buttons in Your plan.',
   plan_not_available: 'That plan isn’t available right now.', area_full: 'All paid spots for your trade in your area are taken right now.',
   price_missing: 'Something is wrong with this plan — please contact support@yoodle.ca.',
@@ -1061,13 +1061,15 @@ async function loadMyPlan(){
   _myPlan = (data || []).find(r => !r.is_free) || null;
   return _myPlan;
 }
+// US business = a ZIP code in the saved address: pays in US dollars, same numbers (Roman, 1 Jan 2027). Same test as pro-checkout
+const usBiz = () => { const a = String(myPro && myPro.address || ''); return !/[a-z]\d[a-z] ?\d[a-z]\d/i.test(a) && a.split(',').some(p => /^\d{5}(-\d{4})?$/.test(p.trim())); };
 // 30 Oct: show THIS pro's real price once plans are on sale (founder price only if they'd get it); before launch the card keeps its text
 async function applyMyPrices(){
   try {
     const { data } = await sb.rpc('get_pro_plans_for_me');
     const po = (data || []).find(r => r.plan_key === 'pro'); if (!po) return false;
     const card = document.querySelector('#plans-card .plan.best'); if (!card) return true;
-    const m = c => '$' + (c / 100).toFixed(2), k = _bill === 'year' ? 'y' : 'm';
+    const m = c => (usBiz() ? 'US$' : '$') + (c / 100).toFixed(2), k = _bill === 'year' ? 'y' : 'm';
     const set = (el, mv, yv) => { if (!el) return; el.dataset.m = mv; el.dataset.y = yv; el.textContent = k === 'y' ? yv : mv; };
     set(card.querySelector('.now'), m(po.month_cents), m(po.year_cents));
     const was = card.querySelector('.was');
@@ -1080,6 +1082,7 @@ async function applyMyPrices(){
 async function renderPlansCard(){
   if (!$('plans-card') || !me) return;
   const _pb = renderPartnerBox();
+  $('plan-cur').textContent = usBiz() ? 'Prices in US dollars, plus sales tax where it applies.' : 'Prices in Canadian dollars, plus HST.';
   await loadMyPlan();
   const onSale = await applyMyPrices();
   try { await _pb; } catch (_) {}
@@ -1142,7 +1145,7 @@ async function planAction(fn, body, busyMsg, okMsg){
   else if (okMsg) toast(okMsg);
   for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 1500)); await renderPlansCard(); }
 }
-const _money = c => '$' + (c / 100).toFixed(2);
+const _money = c => (usBiz() ? 'US$' : '$') + (c / 100).toFixed(2);
 document.querySelectorAll('#plans-card .plan-go').forEach(b => b.onclick = async () => {
   const k = b.dataset.plan;
   if (!_myPlan) return planAction('pro-checkout', { plan_key: k, interval: _bill }, 'Opening Stripe…');
