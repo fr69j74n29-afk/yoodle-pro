@@ -139,6 +139,9 @@ window.pfSize=function(o){for(const k in o)document.documentElement.style.setPro
 let _pfView=null;
 window.pfShow=function(view='messages'){_pfView=view;if(document.body.classList.contains('pf-on'))_pfGo(view);};
 window.pfActivity=function(){tabDirty('myjobs');if(document.getElementById('app-myjobs').classList.contains('active'))loadMyJobs();}; // a post or offer was saved
+// Pro's toolbar was clicked with a chat, card or photo open (computer)
+window.pfClose=function(){document.querySelector('#cp-full .cp-top button:last-of-type')?.click();closeAllCards();};
+function closeAllCards(){closeCards();document.querySelectorAll('.hs-ov.open').forEach(e=>e.classList.remove('open'));}
 // A chat from Activity or Help: a row of get_conversations
 window.pfOpen=async function(c){
   await pfReady;if(!me)return;

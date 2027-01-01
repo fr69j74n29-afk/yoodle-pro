@@ -359,6 +359,36 @@
   .off-ask{background:var(--bg);border-radius:12px;padding:13px 14px;color:var(--ink2);font-weight:700;font-size:15px}
   .off-hint{color:var(--muted);font-size:13px;margin:6px 0 0}
   .off-chk{display:flex;flex-direction:column;gap:8px}
+  /* ---------- computers and tablets sideways (Roman, 1 Jan 2027): toolbar on the left, the screen on the right ----------
+     From 1000 px wide. Phones, also sideways, keep the header on top and the menu below. Signed out and sign-up keep the header too.
+     Same number in DESK (page script) */
+  .pl{display:none}
+  @media(min-width:1000px){
+    body.has-nav{--side:236px;padding:0 0 0 var(--side)}
+    body.has-nav header.top{position:fixed;left:0;top:0;width:var(--side);padding:22px 0 18px;z-index:41}
+    body.has-nav header.top .wrap{padding:0 20px}
+    body.has-nav .bnav{right:auto;top:0;width:var(--side);padding:84px 12px 12px;background:#000;border:0;display:block}
+    body.has-nav .bnav.hidden{display:none}
+    body.has-nav .bnav .in-wrap{flex-direction:column;gap:4px;max-width:none}
+    body.has-nav .bnav button{flex:none;flex-direction:row;gap:14px;width:100%;min-height:48px;padding:0 14px;border-radius:12px;font-size:16px;color:#E4EBF0;text-align:left}
+    body.has-nav .bnav button:hover{background:rgba(255,255,255,.1)}
+    body.has-nav .bnav button.on{background:rgba(234,106,18,.2);color:#FF9A4D}
+    body.has-nav .bnav button.nav-plus{order:-1;justify-content:center;gap:8px;margin-bottom:12px;background:var(--accent-d);color:#fff}
+    body.has-nav .bnav button.nav-plus:hover{background:#A94A09}
+    body.has-nav .bnav .nav-plus .pc{width:22px;height:22px;margin:0;background:none;box-shadow:none}
+    body.has-nav .bnav .nav-plus .pc svg{width:20px;height:20px}
+    body.has-nav .pl{display:inline}
+    body.has-nav .bnav .badge{position:static;margin-left:auto;font-size:12px;padding:2px 8px}
+    body.has-nav .bnav .badge.dot{width:10px;height:10px;padding:0}
+    body.has-nav #hdr-help{position:fixed;left:12px;bottom:16px;width:calc(var(--side) - 24px);min-height:48px;padding:0 14px;gap:14px;border:0;border-radius:12px;background:none;color:#E4EBF0;font-size:16px}
+    body.has-nav #hdr-help:hover{background:rgba(255,255,255,.1)}
+    body.has-nav #hdr-help svg{width:22px;height:22px}
+    body.has-nav .bnav button:focus-visible,body.has-nav #hdr-help:focus-visible{outline:3px solid #FF9A4D;outline-offset:2px}
+    body.has-nav #v-map{left:var(--side);top:0;bottom:0}
+    body.has-nav #chat-frame{left:var(--side);width:calc(100% - var(--side));clip-path:none}
+    body.has-nav #settings{left:var(--side)}
+    body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
+  }
 </style>
 </head>
 <body>
@@ -597,7 +627,7 @@
 <nav class="bnav hidden" id="bnav"><div class="in-wrap">
   <button type="button" data-tab="map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>Map</button>
   <button type="button" data-tab="activity"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>Activity</button>
-  <button type="button" class="nav-plus" id="act-plus" aria-label="Hire or offer" title="Hire or offer"><span class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span></button>
+  <button type="button" class="nav-plus" id="act-plus" aria-label="Hire or offer" title="Hire or offer"><span class="pc"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span><span class="pl">Hire or offer</span></button>
   <button type="button" data-tab="messages"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Messages<span class="badge hidden" id="msg-badge"></span></button>
   <button type="button" data-tab="profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>Profile</button>
 </div></nav>
@@ -1089,7 +1119,7 @@ let editing = false;
 function toast(t){ const el=$('toast'); el.textContent=t; el.style.display='block'; clearTimeout(toast._t); toast._t=setTimeout(()=>el.style.display='none',3200); }
 const VIEWS = ['loading','v-suspended','v-setup','v-map','v-activity','v-messages','pf-head'];
 function show(...views){ VIEWS.forEach(v => $(v).classList.toggle('hidden', !views.includes(v))); window.scrollTo(0,0); }
-function setNav(on){ $('bnav').classList.toggle('hidden', !on); document.body.classList.toggle('has-nav', on); }
+function setNav(on){ $('bnav').classList.toggle('hidden', !on); document.body.classList.toggle('has-nav', on); chatFrameSize(); }
 function esc(t){ return String(t ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 // phone: '' = none, false = invalid, else +1XXXXXXXXXX (same rule as set_my_pro_contact)
 function normPhone(v){ let d = String(v || '').replace(/\D/g, ''); if (!d) return '';
@@ -1476,7 +1506,11 @@ let savedIds = new Set();   // pros I saved: a bookmark on their pin. The same l
 const SAVED_MARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg>';
 let oppData = null;   // "sea of opportunity" shading: get_pro_opportunity_glow (30 Oct 2026)
 
-function _hdrH(){ document.documentElement.style.setProperty('--hdr-h', document.querySelector('header.top').offsetHeight + 'px'); }
+// Computer: the toolbar is on the left, so nothing lies over the top or bottom of the screens (CSS: "computers and tablets sideways")
+const DESK = window.matchMedia('(min-width:1000px)');
+const sideBar = () => DESK.matches && document.body.classList.contains('has-nav');
+const hdrPx = () => sideBar() ? 0 : document.querySelector('header.top').offsetHeight;
+function _hdrH(){ document.documentElement.style.setProperty('--hdr-h', hdrPx() + 'px'); }
 window.addEventListener('resize', _hdrH);
 
 // same ~80 m privacy offset idea as yoodle.ca, but stable per person (no jumping on reload)
@@ -2322,11 +2356,11 @@ const FRAME_VIEW = { activity: 'myjobs', messages: 'messages' };   // Pro's tab 
 let _cf = null, _cfUnread = false, _cfWait = [];   // the frame; has it reported the unread dot; what to do once it's loaded
 function chatDot(on){ const b = $('msg-badge'); b.textContent = ''; b.classList.add('dot'); b.classList.toggle('hidden', !on); }
 function chatFrameSize(){
-  _hdrH(); const n = $('bnav').offsetHeight || 64; document.documentElement.style.setProperty('--nav-h', n + 'px');
+  _hdrH(); const n = sideBar() ? 0 : $('bnav').offsetHeight || 64; document.documentElement.style.setProperty('--nav-h', n + 'px');
   if (!_cf || !_cf.contentWindow || !_cf.contentWindow.pfSize) return;
   const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
   document.body.appendChild(p); const c = getComputedStyle(p), sat = parseFloat(c.paddingTop) || 0, sab = parseFloat(c.paddingBottom) || 0; p.remove();
-  _cf.contentWindow.pfSize({ '--pf-top': document.querySelector('header.top').offsetHeight, '--pf-bottom': n, '--sat': sat, '--sab': sab });
+  _cf.contentWindow.pfSize({ '--pf-top': hdrPx(), '--pf-bottom': n, '--sat': sat, '--sab': sab });
 }
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
@@ -2352,6 +2386,13 @@ function chatFrameStop(){   // signed out: this account's kept chats go too
 }
 function openChat(c){ if (c) chatFrame(w => w.pfOpen(c)); }
 window.addEventListener('resize', () => { if (_cf) chatFrameSize(); });
+DESK.addEventListener('change', () => chatFrameSize());
+// Computer: the toolbar stays in view next to an open chat, card or Settings. A click on it closes those first, like their X
+document.addEventListener('click', e => {
+  if (!sideBar() || !e.target.closest('#bnav button, #hdr-help')) return;
+  closeSettings();
+  if (_cf && _cf.classList.contains('cover')) chatFrame(w => w.pfClose());
+}, true);
 window.proChat = {   // called by /chat/pro-frame.js
   unread(on){ _cfUnread = true; chatDot(on); },
   cover(on){ if (_cf) { chatFrameSize(); _cf.classList.toggle('cover', on); } },
