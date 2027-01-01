@@ -1870,10 +1870,10 @@ async function rtwCount(){
   try {
     const rows = await loadRtw();
     // always there, so Pros know it exists; greyed when no one is ready nearby (Roman, 1 Jan 2027). A tap then says how it works
-    $('kind-now').classList.toggle('none', !rows.length);
+    $('kind-now').classList.remove('hidden'); $('kind-now').classList.toggle('none', !rows.length);
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
     d.textContent = rows.length ? 'Ready to work today or tomorrow' : 'No one is ready near you right now';
-  } catch(_) { n.classList.add('hidden'); d.textContent = 'Helpers ready to work today or tomorrow'; $('kind-now').classList.remove('none'); }
+  } catch(_) { $('kind-now').classList.add('hidden'); }   // couldn't load
 }
 const rtwWhen = h => h.today && h.tomorrow ? 'Ready today & tomorrow' : h.today ? 'Ready today' : 'Ready tomorrow';
 const rtwFirst = h => String(h.name || 'Helper').trim().split(/\s+/)[0];
@@ -2099,11 +2099,11 @@ async function subCount(){
   const n = $('kind-subs-n'), d = $('kind-subs-d');
   try {
     const rows = await loadSubs();
-    $('kind-subs').classList.toggle('none', !rows.length);   // always there, like Available now
+    $('kind-subs').classList.remove('hidden'); $('kind-subs').classList.toggle('none', !rows.length);   // always there, like Available now
     $('kind-subs-t').textContent = rows.length ? 'Subcontractors available' : 'Subcontractors';
     d.textContent = rows.length ? SUBS_TXT : 'No offers near you right now';
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-  } catch(_) { n.classList.add('hidden'); d.textContent = SUBS_TXT; $('kind-subs').classList.remove('none'); }
+  } catch(_) { $('kind-subs').classList.add('hidden'); }   // couldn't load
 }
 function renderSubChips(){
   const cnt = {}; subRows.forEach(o => cnt[o.trade] = (cnt[o.trade] || 0) + 1);
