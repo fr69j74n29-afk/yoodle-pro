@@ -231,6 +231,11 @@
   .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
   .dc p{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#2C4252} .dc p.warn{color:#8A3C00;font-weight:700}
   .dc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .dc.wide{grid-column:1/-1}
+  .so{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--border);font-size:15px;list-style:none} .so>span:first-child{font-size:20px} .so>b{flex:1}
+  .so .n,.sp .n{text-align:right;font-size:14.5px;line-height:1.35;color:#2C4252} .so .n b{color:var(--ink)} #dash-social p{margin-bottom:10px}
+  summary.so{cursor:pointer} summary.so::-webkit-details-marker{display:none} summary.so::after{content:'›';font-size:22px;font-weight:800;color:#8A3C00;transform:rotate(90deg)} details[open]>summary.so::after{transform:rotate(-90deg)}
+  .sp{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0 8px 32px;border-top:1px solid var(--border);font-size:14.5px;color:var(--ink);text-decoration:none} .sp>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere} a.sp>span:first-child{text-decoration:underline}
   .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
@@ -1170,7 +1175,7 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings(); closeMyPage();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _social = null; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['share-sheet','plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1797,7 +1802,7 @@ function updateChip(){
 // ── Dashboard (Roman, 1 Jan 2027) ──
 // My company page on yoodle.ca (web_hits), my profile in the Yoodle app against the average pro (tap_events), and interest in me.
 // get_my_pro_dashboard() gives only my own numbers and the average of all live pros, never another pro's.
-let _dash = null, _dashAt = 0, _dashErr = false;
+let _dash = null, _dashAt = 0, _dashErr = false, _social = null;   // _social: get_my_pro_social()
 const DASH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="19" y1="20" x2="19" y2="9"/></svg>';
 const MAP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>';
 function dashShow(on){   // phone: the dashboard takes the map's place
@@ -1807,13 +1812,36 @@ function dashShow(on){   // phone: the dashboard takes the map's place
 }
 $('dash-btn').onclick = () => dashShow(!$('v-map').classList.contains('dash-on'));
 DESK.addEventListener('change', () => { if (sideBar() && currentTab === 'map') loadDash(); });
+// Your Pro social media activity (Roman, 1 Jan 2027): where we featured the pro in the last 30 days. Everyone sees the section; the database
+// sends the posts only to paying pros. Stays off until the first posts are in the database (ready); staging shows it before that.
+const SOCIAL = { facebook: ['📘', 'Facebook'], instagram: ['📷', 'Instagram'], x: ['✖️', 'X'], kijiji: ['📌', 'Kijiji'], other: ['🔗', 'Other sites'] };
+function socialCard(){
+  const so = _social; if (!so || !(so.ready || BASE !== '/')) return '';
+  const day = t => new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+  const ic = k => `<span aria-hidden="true">${SOCIAL[k][0]}</span><b>${SOCIAL[k][1]}</b>`;
+  let h;
+  if (!so.paid) h = '<p>On the Pro plan, we feature your business on these platforms and list every post here.</p>'
+    + ['facebook', 'instagram', 'x'].map(k => `<div class="so">${ic(k)}<span class="n">🔒 Not active</span></div>`).join('')
+    + '<div class="acts"><button type="button" class="smallbtn pri" id="dash-plan2">Activate Pro plan</button></div>';
+  else {
+    const by = {}; for (const x of so.posts || []) (by[SOCIAL[x.p] ? x.p : 'other'] ||= []).push(x);
+    const ks = Object.keys(SOCIAL).filter(k => by[k]);
+    h = ks.length ? '<p>Where we featured your business in the last 30 days. Tap one to see the posts.</p>' + ks.map(k => `<details><summary class="so">${ic(k)}<span class="n"><b>${by[k].length} post${by[k].length === 1 ? '' : 's'}</b><br>Last: ${day(by[k][0].at)}</span></summary>`
+        + by[k].map(x => { const t = `<span>${esc(x.place || SOCIAL[k][1] + ' post')}</span><span class="n">${day(x.at)}</span>`;
+          return /^https:\/\//.test(x.url || '') ? `<a class="sp" href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${t}<span aria-hidden="true">›</span></a>` : `<div class="sp">${t}</div>`; }).join('') + '</details>').join('')
+      : '<p>No posts in the last 30 days yet. New ones show up here.</p>';
+  }
+  return `<section class="dc wide" id="dash-social"><h3>📣 Your Pro social media activity</h3>${h}</section>`;
+}
+
 async function loadDash(force){
   renderDash();
   if (!force && _dashAt && Date.now() - _dashAt < 600000) return;
   const who = me && me.id; _dashAt = Date.now();
-  const [r] = await Promise.all([sb.rpc('get_my_pro_dashboard'), loadMyPlan().catch(() => {})]);
+  const [r, , so] = await Promise.all([sb.rpc('get_my_pro_dashboard'), loadMyPlan().catch(() => {}), sb.rpc('get_my_pro_social').then(x => x, () => ({}))]);
   if (!me || me.id !== who) return;
   _dashErr = !!(r.error || !r.data); if (_dashErr) _dashAt = 0; else _dash = r.data;
+  if (so && so.data) _social = so.data;
   renderDash();
 }
 function renderDash(){
@@ -1822,6 +1850,7 @@ function renderDash(){
   const hid = offHidden(), bio = (myPro.bio || '').trim().length, page = !hid && !myProfile.is_tester;
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
   const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan;
+  const social = socialCard(), open = [...document.querySelectorAll('#dash-social details')].map(x => x.open);
   const shareApp = hid ? '' : '<button type="button" class="smallbtn" id="dash-share-app">Share my profile</button>';
   // averages of OTHER pros, without admins and the pro looking. Free pros also see the Pro plan average, paying pros don't (Roman, 1 Jan 2027)
   const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'top']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
@@ -1830,7 +1859,7 @@ function renderDash(){
   + `<section class="dc"><h3>🌐 Your web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short to be discovered by Google, ChatGPT and other search engines. Write at least 60 characters (you have ${bio}).</p>` : ''}
-    <p>${paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.'}</p>
+    ${social ? '' : '<p>' + (paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.') + '</p>'}
     <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn${!hid && bio >= 60 ? '' : ' pri'}" id="dash-edit">Edit my info</button>${!hid ? `<button type="button" class="smallbtn${bio < 60 ? '' : ' pri'}" id="dash-share">Share my page</button>`
       : myPro.status === 'pending' ? '' : '<button type="button" class="smallbtn live" id="dash-live">Go live</button>'}</div></section>`
   + `<section class="dc"><h3>📱 Your profile views in the Yoodle app</h3>`
@@ -1838,7 +1867,9 @@ function renderDash(){
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
   + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button>' + shareApp + '</div>'
-    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">Activate Pro plan</button>' + shareApp + '</div>') + '</section>';
+    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">Activate Pro plan</button>' + shareApp + '</div>') + '</section>' + social;
+  document.querySelectorAll('#dash-social details').forEach((x, i) => { x.open = !!open[i]; });
+  if ($('dash-plan2')) $('dash-plan2').onclick = () => go('plans-card');
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
   if ($('dash-share')) $('dash-share').onclick = () => openShare();
