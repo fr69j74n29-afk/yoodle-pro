@@ -5,7 +5,7 @@
 const SUPABASE_URL  = 'https://pyzugtltkbpcxvokdmps.supabase.co';
 // Staging copy (17 Nov 2026): the staging branch is published at yoodle.ca/staging/ (see .github/workflows/deploy.yml).
 // Same database as the live site. On staging: sign-in returns to /staging/, no push signup, and a STAGING label shows.
-const IS_STAGING=location.pathname.startsWith('/staging/');
+const IS_STAGING=false;
 const AUTH_RETURN=IS_STAGING?location.origin+'/staging/':location.origin; // live: unchanged (origin)
 // Native app (Capacitor iOS/Android, 20 Nov 2026, capacitor-build.md in the private yoodle-docs repo). Always false on the website.
 // In the app, sign-in returns through the deep link below (registered in ios/App/App/Info.plist; must be in Supabase Auth → Redirect URLs).

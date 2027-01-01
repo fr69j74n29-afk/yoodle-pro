@@ -815,7 +815,7 @@ const SB_KEY = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
 const sb = supabase.createClient(SB_URL, SB_KEY);
 // Staging copy: the staging branch is published at pro.yoodle.ca/staging/ (.github/workflows/deploy.yml). Same database and login as live.
 const BASE = location.pathname.startsWith('/staging/') ? '/staging/' : '/';
-if (BASE !== '/') { const b = document.querySelector('.brand'); b.href = BASE; b.querySelector('.pro-tag').textContent = 'Pros staging'; }
+if (BASE !== '/') { const b = document.querySelector('.brand'); b.href = BASE; b.querySelector('.pro-tag').textContent = 'Staging'; }
 
 let me = null;
 let _appStartedFor = null;   // start-up runs once per signed-in user (same lesson as yoodle.ca, 9 Oct)
