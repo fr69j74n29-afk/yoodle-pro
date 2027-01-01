@@ -469,6 +469,7 @@
         <p class="lead" id="plans-lead">Paid plans are coming soon. You're on Free today.</p>
         <div id="plans-status" class="hidden"></div>
         <div id="partner-box" class="hidden" style="margin:0 0 14px"></div>
+        <div class="founder hidden" id="free-month"><span class="fz">🎁</span><span>Your first month is free, monthly or yearly. You add a card now, and we charge it after 30 days unless you cancel first.</span></div>
         <div class="founder"><span class="fz">🔥</span><span>Founder price for the first 10 Pros in each trade.</span></div>
         <div class="bill" role="tablist" aria-label="Billing period">
           <button type="button" class="on" data-bill="m" role="tab" aria-selected="true">Monthly</button>
@@ -921,7 +922,7 @@ const PLAN_ERR = {
   server: 'Something went wrong — please try again.' };
 const PLAN_NAME = { free: 'Free', starter: 'Starter', pro: 'Pro' };
 const _fmtDate = s => s ? new Date(s).toLocaleDateString('en-CA', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-let _myPlan = null, _planBusy = false, _billSynced = false;
+let _myPlan = null, _planBusy = false, _billSynced = false, _freeMonth = false;   // _freeMonth: pro_free_month() in the database (sales partner, 1 Jan 2027)
 async function _planCall(fn, body){
   try {
     const { data: { session } } = await sb.auth.getSession();
@@ -956,16 +957,19 @@ async function applyMyPrices(){
 }
 async function renderPlansCard(){
   if (!$('plans-card') || !me) return;
-  renderPartnerBox();
+  const _pb = renderPartnerBox();
   await loadMyPlan();
   const onSale = await applyMyPrices();
+  try { await _pb; } catch (_) {}
   const p = _myPlan, cur = p ? p.plan_key : 'free';
+  _freeMonth = !p && !!(_partner && _partner.free_month);
   // 30 Oct: on index.html the Choose buttons stay hidden until a paid plan is on sale (pro_plans.on_sale_from) — no page change at launch
   const gated = !PLAN_TEST && !onSale && !p;
   if (p && !_billSynced) {   // show the pro's own billing period first
     _billSynced = true;
     if (p.billing_interval !== _bill) { const t = document.querySelector('#plans-card .bill button[data-bill="' + (p.billing_interval === 'year' ? 'y' : 'm') + '"]'); if (t) { t.click(); return; } }
   }
+  $('free-month').classList.toggle('hidden', gated || !_freeMonth);
   const okStatus = !p || p.status === 'active' || p.status === 'trialing';
   document.querySelectorAll('#plans-card [data-cur]').forEach(el => el.classList.toggle('hidden', el.dataset.cur !== cur));
   const best = document.querySelector('#plans-card [data-best]'); if (best) best.classList.toggle('hidden', cur === 'pro');
@@ -973,7 +977,7 @@ async function renderPlansCard(){
   document.querySelectorAll('#plans-card .plan-go').forEach(b => {
     const k = b.dataset.plan;
     b.classList.toggle('hidden', gated || !okStatus || (!!p && k === cur && p.billing_interval === _bill));
-    b.textContent = !p ? 'Choose ' + PLAN_NAME[k] : (k === cur ? 'Switch to ' + (_bill === 'year' ? 'yearly' : 'monthly') : 'Switch to ' + PLAN_NAME[k]);
+    b.textContent = !p ? (_freeMonth ? 'Start my free month' : 'Choose ' + PLAN_NAME[k]) : (k === cur ? 'Switch to ' + (_bill === 'year' ? 'yearly' : 'monthly') : 'Switch to ' + PLAN_NAME[k]);
     delete b.dataset.confirm; delete b.dataset.pdate;
   });
   const st = $('plans-status');
@@ -981,6 +985,7 @@ async function renderPlansCard(){
   const per = p.billing_interval === 'year' ? 'yearly' : 'monthly';
   let line = p.status === 'active' || p.status === 'trialing'
     ? (p.cancel_at_period_end ? '<span class="warn">Cancelled — your plan stays active until ' + _fmtDate(p.current_period_end) + ', then you go back to Free.</span>'
+                              : p.status === 'trialing' ? 'Free until ' + _fmtDate(p.current_period_end) + '. Your first ' + (p.billing_interval === 'year' ? 'yearly' : 'monthly') + ' payment is on that day, for the full ' + (p.billing_interval === 'year' ? 'year' : 'month') + '. Cancel before then and you pay nothing.'
                               : 'Renews ' + _fmtDate(p.current_period_end) + '.')
     : '<span class="warn">Payment problem (' + p.status + ') — paid features are paused until it’s paid. Update your card below.</span>';
   if (p.pending_plan_key || p.pending_interval) line += ' Changing to ' + PLAN_NAME[p.pending_plan_key || p.plan_key] + ' ' + ((p.pending_interval || p.billing_interval) === 'year' ? 'yearly' : 'monthly') + ' on ' + _fmtDate(p.pending_at) + '.';
@@ -1011,6 +1016,7 @@ async function planAction(fn, body, busyMsg, okMsg){
   if (b.error) { toast('❌ ' + (PLAN_ERR[b.error] || PLAN_ERR.server)); return; }
   if (b.kind === 'upgrade') toast(b.pending_payment ? 'Waiting for the payment to go through…' : '✅ Upgraded — your new plan is active.');
   else if (b.kind === 'downgrade') toast('Done — the change happens on ' + _fmtDate(b.takes_effect) + '.');
+  else if (b.kind === 'free_month') toast('✅ Switched. Your first payment is on ' + _fmtDate(b.first_payment) + '.');
   else if (okMsg) toast(okMsg);
   for (let i = 0; i < 5; i++) { await new Promise(r => setTimeout(r, 1500)); await renderPlansCard(); }
 }
@@ -1034,6 +1040,8 @@ document.querySelectorAll('#plans-card .plan-go').forEach(b => b.onclick = async
     b.dataset.pdate = String(v.proration_date || '');
     b.textContent = 'Tap again to pay ' + _money(v.due_now_cents) + ' now' + (v.tax_cents ? ' (incl. ' + _money(v.tax_cents) + ' tax)' : '');
     toast('You get credit for the unused part of your current plan. New price: ' + _money(v.new_price_cents) + (_bill === 'year' ? '/year' : '/month') + ' + tax.');
+  } else if (v.kind === 'free_month') {
+    b.textContent = 'Tap again to switch. ' + _money(v.new_price_cents) + ' + tax on ' + _fmtDate(v.first_payment);
   } else {
     b.textContent = 'Tap again to switch on ' + _fmtDate(v.takes_effect) + ' — no charge today';
   }
@@ -1184,7 +1192,7 @@ async function renderPartnerBox(){   // Profile, Plans for Pros
     b.disabled = true; setMsg('pb-msg', 'Checking\u2026');
     const res = await usePartner(c); b.disabled = false;
     if (!res.ok) return setMsg('pb-msg', PARTNER_ERR[res.reason] || 'Couldn\u2019t check the code. Please try again.', 'err');
-    toast('Partner code saved \u2713'); renderPartnerBox();
+    toast('Partner code saved \u2713'); renderPlansCard();
   };
 }
 
