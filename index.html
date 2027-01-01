@@ -236,6 +236,7 @@
   .so .n,.sp .n{text-align:right;font-size:14.5px;line-height:1.35;color:#2C4252} .so .n b{color:var(--ink)} #dash-social p{margin-bottom:10px}
   summary.so{cursor:pointer} summary.so::-webkit-details-marker{display:none} summary.so::after{content:'›';font-size:22px;font-weight:800;color:#8A3C00;transform:rotate(90deg)} details[open]>summary.so::after{transform:rotate(-90deg)}
   .sp{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0 8px 32px;border-top:1px solid var(--border);font-size:14.5px;color:var(--ink);text-decoration:none} .sp>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere} a.sp>span:first-child{text-decoration:underline}
+  .more>summary{min-height:44px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--border);font-weight:800;font-size:14.5px;color:#8A3C00;cursor:pointer;list-style:none} .more>summary::-webkit-details-marker{display:none} .more[open]>summary{display:none}
   .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
@@ -1814,21 +1815,23 @@ $('dash-btn').onclick = () => dashShow(!$('v-map').classList.contains('dash-on')
 DESK.addEventListener('change', () => { if (sideBar() && currentTab === 'map') loadDash(); });
 // Your Pro social media activity (Roman, 1 Jan 2027): where we featured the pro in the last 30 days. Everyone sees the section; the database
 // sends the posts only to paying pros. Stays off until the first posts are in the database (ready); staging shows it before that.
-const SOCIAL = { facebook: ['📘', 'Facebook'], instagram: ['📷', 'Instagram'], x: ['✖️', 'X'], kijiji: ['📌', 'Kijiji'], other: ['🔗', 'Other sites'] };
+// No Kijiji here (Roman, 1 Jan 2027).
+const SOCIAL = { facebook: ['📘', 'Facebook'], instagram: ['📷', 'Instagram'], x: ['✖️', 'X'], other: ['🔗', 'Other sites'] };
 function socialCard(){
   const so = _social; if (!so || !(so.ready || BASE !== '/')) return '';
   const day = t => new Date(t).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   const ic = k => `<span aria-hidden="true">${SOCIAL[k][0]}</span><b>${SOCIAL[k][1]}</b>`;
+  const row = k => x => { const t = `<span>${esc(x.place || SOCIAL[k][1] + ' post')}</span><span class="n">${day(x.at)}</span>`;
+          return /^https:\/\//.test(x.url || '') ? `<a class="sp" href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${t}<span aria-hidden="true">›</span></a>` : `<div class="sp">${t}</div>`; };
   let h;
   if (!so.paid) h = '<p>On the Pro plan, we feature your business on these platforms and list every post here.</p>'
     + ['facebook', 'instagram', 'x'].map(k => `<div class="so">${ic(k)}<span class="n">🔒 Not active</span></div>`).join('')
     + '<div class="acts"><button type="button" class="smallbtn pri" id="dash-plan2">Activate Pro plan</button></div>';
   else {
-    const by = {}; for (const x of so.posts || []) (by[SOCIAL[x.p] ? x.p : 'other'] ||= []).push(x);
+    const by = {}; for (const x of so.posts || []) if (x.p !== 'kijiji') (by[SOCIAL[x.p] ? x.p : 'other'] ||= []).push(x);
     const ks = Object.keys(SOCIAL).filter(k => by[k]);
-    h = ks.length ? '<p>Where we featured your business in the last 30 days. Tap one to see the posts.</p>' + ks.map(k => `<details><summary class="so">${ic(k)}<span class="n"><b>${by[k].length} post${by[k].length === 1 ? '' : 's'}</b><br>Last: ${day(by[k][0].at)}</span></summary>`
-        + by[k].map(x => { const t = `<span>${esc(x.place || SOCIAL[k][1] + ' post')}</span><span class="n">${day(x.at)}</span>`;
-          return /^https:\/\//.test(x.url || '') ? `<a class="sp" href="${esc(x.url)}" target="_blank" rel="noopener nofollow">${t}<span aria-hidden="true">›</span></a>` : `<div class="sp">${t}</div>`; }).join('') + '</details>').join('')
+    h = ks.length ? '<p>Where we featured your business in the last 30 days. Tap one to see the posts.</p>' + ks.map(k => `<details><summary class="so">${ic(k)}<span class="n"><b>${by[k].length} post${by[k].length === 1 ? '' : 's'}</b>${k === 'facebook' && new Set(by[k].map(x => x.place)).size > 1 ? ' in ' + new Set(by[k].map(x => x.place)).size + ' groups' : ''}<br>Last: ${day(by[k][0].at)}</span></summary>`
+        + by[k].slice(0, 8).map(row(k)).join('') + (by[k].length > 8 ? `<details class="more"><summary>Show all ${by[k].length} posts</summary>${by[k].slice(8).map(row(k)).join('')}</details>` : '') + '</details>').join('')
       : '<p>No posts in the last 30 days yet. New ones show up here.</p>';
   }
   return `<section class="dc wide" id="dash-social"><h3>📣 Your Pro social media activity</h3>${h}</section>`;
