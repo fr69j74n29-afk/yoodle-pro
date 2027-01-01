@@ -2524,7 +2524,7 @@ $('del-go').onclick = async () => {
   if (error) return setMsg('msg-del', _planMsg(error) || 'Couldn’t delete your account. Please email support@yoodle.ca.', 'err');
   $('del-sheet').classList.remove('open');
   try { localStorage.clear(); } catch(_) {}
-  await signOut(); toast('Your account was deleted.');
+  await sb.auth.signOut(); toast('Your account was deleted.');
 };
 
 /* ---------- ID verification (Stripe Identity, Oct 2026) ----------
