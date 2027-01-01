@@ -1873,7 +1873,7 @@ function socialCard(){
         + by[k].slice(0, 8).map(row(k)).join('') + (by[k].length > 8 ? `<details class="more"><summary>Show all ${by[k].length} posts</summary>${by[k].slice(8).map(row(k)).join('')}</details>` : '') + '</details>').join('')
       : '<p>No posts in the last 30 days yet. New ones show up here.</p>';
   }
-  return `<section class="dc" id="dash-social"><h3>Pro social media activity</h3>${h}</section>`;
+  return `<section class="dc" id="dash-social"><h3>Pro Plan social media activity</h3>${h}</section>`;
 }
 
 // Admin preview, ?preview=<pro id> (Roman, 1 Jan 2027): the dashboard as that pro sees it, read only. The admin stays signed in as themselves;
