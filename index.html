@@ -1628,7 +1628,9 @@ async function loadCrews(){
   await Promise.all([loadSubs().catch(() => {}), loadOffers().catch(() => {})]);
   if (pmap && proRows.length) renderProPins();
 }
-const crewsOf = id => id === (me && me.id) ? (myPro && myPro.status === 'approved' && myPro.visible ? myOffers.filter(offLive) : []) : subRows.filter(o => o.profile_id === id);
+// Why other pros can't see my offers now: my Pro listing isn't approved, is paused or has expired. '' = they can
+const offHidden = () => !myPro ? '' : myPro.status === 'pending' ? 'once you’re approved' : !myPro.visible ? 'once you resume your listing' : !myPro.expires_at || new Date(myPro.expires_at) <= new Date() ? 'once you renew your listing' : '';
+const crewsOf = id => id === (me && me.id) ? myOffers.filter(offLive) : subRows.filter(o => o.profile_id === id);
 const crewTag = id => { const l = crewsOf(id); if (!l.length) return ''; const n = Math.max(...l.map(o => o.crew_size || 1));
   return `<span class="cr" title="${n > 1 ? 'Crew of ' + n + ' available' : 'Available to other trades'}">👷 ${n}</span>`; };
 
@@ -1680,7 +1682,7 @@ function showProCard(r, mine){
   $('pcardm').innerHTML = `<button class="x" type="button" aria-label="Close" onclick="$('pcardm').classList.add('hidden')">×</button>
     <div class="nm">${esc(mine ? 'You — ' + (pr.name || '') : (pr.name || 'Pro'))}</div>
     ${r.business_name ? `<div class="bz">${esc(r.business_name)}</div>` : ''}
-    ${mine ? crewsOf(me.id).map(o => `<div class="crl">${offIcon(o)} ${esc(offTitle(o))} · ${esc(offRange(o))}</div>`).join('') : ''}
+    ${mine ? crewsOf(me.id).map(o => `<div class="crl">${offIcon(o)} ${esc(offTitle(o))} · ${esc(offRange(o))}${offHidden() ? '<br>Hidden. Other pros see it ' + offHidden() : ''}</div>`).join('') : ''}
     <div class="tr">${esc(trades)}</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${badge}${paused ? '<span class="pill pend">Listing paused</span>' : ''}</div>
     ${r.bio ? `<div class="ds">${esc(r.bio)}</div>` : ''}
@@ -2015,7 +2017,7 @@ async function loadOffers(){
 function offerCard(o){
   const live = offLive(o);
   return { id: o.id, live, kind: o.kind === 'crew' ? 'Crew offer' : 'Subcontract offer', title: offIcon(o) + ' ' + offTitle(o),
-    state: live ? 'open until ' + offDay(o.available_to).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + (myPro && myPro.status === 'pending' ? ', shows once you’re approved' : '') : o.status === 'cancelled' ? 'cancelled' : 'ended',
+    state: live ? 'open until ' + offDay(o.available_to).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) + (offHidden() ? ', hidden: other pros see it ' + offHidden() : '') : o.status === 'cancelled' ? 'cancelled' : 'ended',
     meta: [offPrice$(o), offRange(o), OFF_PAY[o.pay_terms]].filter(Boolean).join(' · ') };
 }
 
@@ -2056,7 +2058,9 @@ function openOffer(o){
   $('off-power').checked = o ? o.power_tools : false;
   $('off-wsib').checked = o ? o.wsib_on_file : false; $('off-ins').checked = o ? o.insured : false;
   $('off-note').value = o && o.note ? o.note : '';
-  $('off-pend').classList.toggle('hidden', !(myPro.status === 'pending'));
+  $('off-pend').classList.toggle('hidden', !offHidden());
+  $('off-pend').textContent = myPro.status === 'pending' ? '⏳ Your Pro profile is waiting for approval. You can post now — other Pros see your offer once you’re approved.'
+    : '⏸ Your Pro listing is ' + (myPro.visible ? 'expired' : 'paused') + ', so other pros won’t see this offer. To show it, go to Profile and ' + (myPro.visible ? 'tap Save changes.' : 'tap Resume my listing.');
   $('off-go').textContent = o ? 'Save changes' : 'Post offer'; $('off-go').disabled = false;
   setMsg('msg-off', '');
   $('plus-sheet').classList.remove('open');
@@ -2103,7 +2107,7 @@ $('off-go').onclick = async () => {
       : 'Couldn’t save. Please try again.', 'err');
   }
   $('off-sheet').classList.remove('open');
-  toast(offEdit ? '✅ Offer updated' : (myPro.status === 'pending' ? '✅ Offer saved — other Pros see it once you’re approved' : '✅ Offer posted — Pros near you can see it'));
+  toast(offEdit ? '✅ Offer updated' : (offHidden() ? 'Offer saved. Other pros see it ' + offHidden() : '✅ Offer posted — Pros near you can see it'));
   offEdit = null; subAt = 0;
   refreshActivity(); goTab('activity');
 };
