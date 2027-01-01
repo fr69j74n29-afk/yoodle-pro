@@ -233,7 +233,7 @@
   .dc .acts.up{margin-top:0;padding-top:8px} .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
-  .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)}
+  .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.plan{background:var(--ok)}
   .cmp b{font-size:18px;text-align:right}
   .dl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:#2C4252} .dl:first-of-type{border-top:0}
   .dl b{font-size:20px;color:var(--ink)}
@@ -1821,17 +1821,17 @@ function renderDash(){
   const hid = offHidden(), bio = (myPro.bio || '').trim().length, page = !hid && !myProfile.is_tester;
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
   const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan;
-  // you against the average of the OTHER pros on Free: paid pros, admins and the pro looking are left out (Roman, 1 Jan 2027)
-  const cmp = (v, avg) => { const top = Math.max(Number(v), Number(avg), 1), bar = (x, c) => `<i class="${c}" style="width:${Math.max(2, Math.round(Number(x) / top * 100))}%"></i>`;
-    return `<div class="cmp"><span>You</span>${bar(v, 'me')}<b>${num(v)}</b><span>Average free pro</span>${bar(avg, '')}<b>${num(avg)}</b></div>`; };
+  // averages of OTHER pros, without admins and the pro looking. Free pros also see the Pro plan average, paying pros don't (Roman, 1 Jan 2027)
+  const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'plan']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
+    return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(r[1])}</b>`).join('')}</div>`; };
   $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
-  + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg) + '<p>Visits to your page.' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? ` From: ${esc(from)}` : ''}</p>
+  + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>Visits to your page.' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? ` From: ${esc(from)}` : ''}</p>
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short to be discovered by Google, ChatGPT and other search engines. Write at least 60 characters (you have ${bio}).</p>` : ''}
     <p>${paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.'}</p>
     <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
   + `<section class="dc"><h3>📱 Your profile in the Yoodle app</h3>`
-  + (d && d.free_avg != null ? `${cmp(d.app, d.free_avg)}<p>Views by Yoodle members. The average is for the ${num(d.free_pros)} ${paid ? '' : 'other '}pros on the Free plan.</p>`
+  + (d && d.free_avg != null ? `${cmp(d.app, d.free_avg, d.plan_avg)}<p>Views by Yoodle members.${!paid && d.plan_avg != null ? ' Averages are for other pros. Your results may differ.' : ''}</p>`
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
   + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button></div>'
