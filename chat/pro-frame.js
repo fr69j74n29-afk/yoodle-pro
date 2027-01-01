@@ -19,6 +19,7 @@ const PF_TAB={myjobs:'activity',messages:'messages',contacts:'messages',teams:'m
 (function(){
   const s=document.createElement('style');
   s.textContent=`
+:root{--muted:#4E5D51;--text2:#35433A} /* darker than in Yoodle, easier to read, like Pro's own greys (Roman, 1 Jan 2027) */
 html,body{background:transparent}
 body{height:100%;padding-top:var(--pf-top,0px);padding-bottom:var(--pf-bottom,0px);max-width:none}
 #view-main{display:flex!important;flex-direction:column;flex:1;min-height:0;width:100%;background:var(--bg)}
