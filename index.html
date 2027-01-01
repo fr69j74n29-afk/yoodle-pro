@@ -12,11 +12,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Yoodle Pros">
-<title>Yoodle Pros — local leads for home-service trades</title>
-<meta name="description" content="Free local leads for plumbers, HVAC technicians, electricians, roofers, locksmiths and appliance repair pros. Show up on the Yoodle neighbourhood map.">
+<title>Free Directory for Trades: Get Jobs, Hire, Subcontract | Yoodle Pro</title>
+<meta name="description" content="Free directory for trades in Canada and the United States. Get found by homeowners, hire help for your crew, and subcontract with other trades. No lead fees.">
 <link rel="canonical" href="https://pro.yoodle.ca/">
-<meta property="og:title" content="Yoodle Pros — local leads for home-service trades">
-<meta property="og:description" content="Free local leads for plumbers, HVAC technicians, electricians, roofers, locksmiths and appliance repair pros. Show up on the Yoodle neighbourhood map.">
+<meta property="og:title" content="Free Directory for Trades: Get Jobs, Hire, Subcontract | Yoodle Pro">
+<meta property="og:description" content="Free directory for trades in Canada and the United States. Get found by homeowners, hire help for your crew, and subcontract with other trades. No lead fees.">
 <meta property="og:url" content="https://pro.yoodle.ca/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Yoodle Pros">
@@ -63,6 +63,19 @@
   .pt h3{margin:0 0 4px;font-size:17px}
   .pt p{margin:0;color:var(--ink2);font-size:15px}
   footer{color:var(--muted);font-size:13px;text-align:center;padding:24px 16px 40px}
+  /* landing (1 Jan 2027) */
+  .hero .where{color:#fff;font-weight:800;font-size:15px;margin:-10px 0 20px}
+  .lp h2{font-size:22px;line-height:1.25;margin:26px 0 14px} .lp h2:first-child{margin-top:0}
+  .lp3{display:grid;gap:12px;margin-bottom:16px}
+  .lpc{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:18px 16px}
+  .lpc .ic{font-size:28px;line-height:1;margin-bottom:8px} .lpc h3{margin:0 0 8px;font-size:18px}
+  .lpc ul{margin:0;padding-left:20px;color:var(--ink2);font-size:15px} .lpc li{margin:0 0 6px} .lpc li:last-child{margin:0}
+  .lpq{margin-bottom:18px} .lpq details{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:0 16px;margin-bottom:8px}
+  .lpq summary{cursor:pointer;font-weight:800;padding:13px 0} .lpq p{margin:0 0 14px;color:var(--ink2);font-size:15px}
+  @media(min-width:900px){
+    #landing .wrap,body:has(#landing:not(.hidden)) header.top .wrap{max-width:1000px} #landing .hero{padding:52px 0 56px} #landing .hero h1{font-size:42px;max-width:720px} #landing .hero p{max-width:640px}
+    #landing .btn{max-width:360px} .lp3{grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:22px}
+  }
   /* sheet */
   .scrim{position:fixed;inset:0;background:rgba(15,42,61,.45);display:none;align-items:flex-end;justify-content:center;z-index:50}
   .scrim.open{display:flex}
@@ -466,27 +479,48 @@
 <main id="landing">
   <div class="hero">
     <div class="wrap">
-      <h1>Get local jobs from homeowners in Toronto &amp; the GTA.</h1>
-      <p>No bidding, no lead fees, no commission. Yoodle is the neighbourhood map where people find help. Local trades get their own pin and messages straight from homeowners — free to join.</p>
+      <h1>The free directory for trades who want to grow.</h1>
+      <p>Get found by homeowners, hire help for your crew, and subcontract with other trades. No lead fees, no bidding, no commission.</p>
+      <p class="where">🇨🇦 Canada and 🇺🇸 United States</p>
       <div id="trade-chips">
         <p class="gl">Licensed trades</p>
         <div class="trades"><span class="chip big">🚰 Plumber</span><span class="chip big">❄️ HVAC</span><span class="chip big">⚡ Electrician</span></div>
         <p class="gl">Plus</p>
-        <div class="trades"><span class="chip">🏠 Roofer</span><span class="chip">🔑 Locksmith</span><span class="chip">🧺 Appliance repair</span></div>
+        <div class="trades"><span class="chip">🏠 Roofer</span><span class="chip">🏗️ General contractor</span><span class="chip">🚜 Excavation</span><span class="chip">🚛 Junk removal</span></div>
       </div>
-      <button class="btn btn-primary" id="cta-join" type="button">Join as a Pro — free</button>
+      <button class="btn btn-primary js-join" id="cta-join" type="button">List my business free</button>
     </div>
   </div>
-  <section class="points">
+  <section class="points lp">
     <div class="wrap">
-      <div class="pt"><div class="ic">📍</div><div><h3>Your own pin on the map</h3><p>Homeowners in your service area see you on the Yoodle map, marked as a Pro.</p></div></div>
-      <div class="pt"><div class="ic">✅</div><div><h3>Verified licence badge</h3><p>Plumbers, HVAC, electricians and other licensed trades: add your licence and we'll check it — your profile then shows Verified.</p></div></div>
-      <div class="pt"><div class="ic">💬</div><div><h3>Leads come to you</h3><p>Homeowners message you directly. No bidding, no lead fees, no commission.</p></div></div>
+      <h2>Three ways to grow your trade business</h2>
+      <div class="lp3">
+        <div class="lpc"><div class="ic">📍</div><h3>Get more customers</h3>
+          <ul><li>Your own web page, made for Google and ChatGPT to find</li><li>A pin homeowners see when they search for your trade</li><li>Messages straight from homeowners</li><li>A dashboard that shows how many people see you, with links to share</li></ul></div>
+        <div class="lpc"><div class="ic">🧰</div><h3>Hire help for your team</h3>
+          <ul><li>See helpers nearby who are ready to work today or tomorrow</li><li>Post a day job and choose who you hire</li><li>Free to post, and you agree on the pay directly</li><li>Part-time and full-time hiring coming soon</li></ul></div>
+        <div class="lpc"><div class="ic">👷</div><h3>Subcontract with other trades</h3>
+          <ul><li>Offer your days, or your whole crew</li><li>Find subcontractors and crews near you</li><li>Message other trades directly, business to business</li><li>Only other pros see these offers</li></ul></div>
+      </div>
+      <button class="btn btn-primary js-join" type="button">Join free</button>
+      <h2>Good to know</h2>
+      <div class="pt"><div class="ic">✅</div><div><h3>Verified licence badge</h3><p>Add your licence and we’ll check it. Your profile then shows Verified.</p></div></div>
+      <div class="pt"><div class="ic">🍁</div><div><h3>A Toronto startup</h3><p>Yoodle started in Toronto, and our community is growing across the Greater Toronto Area. Trades can join from anywhere in Canada and the United States.</p></div></div>
+      <div class="pt"><div class="ic">🛠️</div><div><h3>Trades on Yoodle</h3><p>Plumbers, HVAC, electricians, gas technicians, roofers, general contractors, framers, finish carpenters, drywall, flooring, tiling, painters, masonry, interlock, paving, fencing and decks, windows and doors, eavestrough and siding, garage doors, excavation, demolition, junk removal, landscaping, tree service, snow removal, pest control, locksmiths, appliance repair and handyman services.</p></div></div>
+      <h2>Questions trades ask</h2>
+      <div class="lpq">
+        <details><summary>Is it really free?</summary><p>Yes. Your listing, web page, messages, job posts and subcontract offers are free. There’s an optional paid plan if you want to be seen more.</p></details>
+        <details><summary>How do I get listed?</summary><p>Sign in, choose your trade and add your business address. We check every new listing before homeowners can see it.</p></details>
+        <details><summary>Do I need a licence?</summary><p>You can join without adding one. Some trades may need a licence on file later. Adding it gets you the Verified badge.</p></details>
+        <details><summary>Where does Yoodle work?</summary><p>Anywhere in Canada and the United States. Most homeowners and helpers on Yoodle are in Toronto and the GTA today, so that’s where you’ll see the most activity.</p></details>
+        <details><summary>Is my phone number public?</summary><p>No. Homeowners message you through Yoodle. Your business name and address are public.</p></details>
+      </div>
+      <button class="btn btn-primary js-join" type="button">List my business free</button>
       <div class="gap"></div>
       <button class="btn btn-ghost" id="cta-signin" type="button">Already on Yoodle? Sign in</button>
     </div>
   </section>
-  <footer>Yoodle Pros is part of <a href="https://yoodle.ca">yoodle.ca</a> · <a href="https://yoodle.ca/pros">Find a local pro</a> · <a href="/plumbers">Plumbers</a> · <a href="/electricians">Electricians</a> · <a href="/hvac">HVAC</a> · <a href="/terms.html">Pro Terms</a> · <a href="mailto:support@yoodle.ca">support@yoodle.ca</a></footer>
+  <footer>Yoodle Pro is part of <a href="https://yoodle.ca">yoodle.ca</a> · <a href="https://yoodle.ca/pros">Find a local pro</a> · <a href="/plumbers">Plumbers</a> · <a href="/electricians">Electricians</a> · <a href="/hvac">HVAC</a> · <a href="/terms.html">Pro Terms</a> · <a href="mailto:support@yoodle.ca">support@yoodle.ca</a></footer>
 </main>
 
 <!-- ===== Signed-in app ===== -->
@@ -980,7 +1014,7 @@ function openAuth(){
 }
 function closeAuth(){ $('auth').classList.remove('open'); }
 
-$('cta-join').onclick = openAuth;
+document.querySelectorAll('.js-join').forEach(b => b.onclick = openAuth);
 
 // ══ PRO PLANS — live (test.html, 29 Oct 2026): pro-checkout / pro-change-plan / pro-portal + get_my_pro_plan ══
 const PLAN_TEST = location.pathname === '/test.html';   // test page: buttons always on (sandbox testers)
@@ -1507,7 +1541,7 @@ $('f-loc').addEventListener('input', () => {
 async function searchLoc(q){
   const seq = ++_locSeq;
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=ca&limit=6&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=ca,us&limit=6&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
     const items = await r.json();
     if (seq !== _locSeq) return;
     const box = $('loc-sugg');
@@ -2653,7 +2687,7 @@ $('po-loc').addEventListener('input', () => {
 async function searchJobLoc(q){
   const seq = ++_poSeq;
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=ca&limit=6&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&countrycodes=ca,us&limit=6&q=' + encodeURIComponent(q), { headers: { 'Accept-Language': 'en' } });
     const items = (await r.json()).filter(it => !isVagueItem(it));   // street level, house number optional (like yoodle.ca Post a Job)
     if (seq !== _poSeq) return;
     const box = $('po-sugg');
