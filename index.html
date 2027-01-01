@@ -222,6 +222,10 @@
   .pcardm .tr{margin-top:8px;font-weight:700;font-size:14.5px}
   .pcardm .ar{color:var(--muted);font-size:13.5px;margin-top:4px}
   .pcardm .ds{margin-top:8px;font-size:14px;line-height:1.45;color:var(--ink2);white-space:pre-line;word-break:break-word;max-height:7.3em;overflow-y:auto}
+  /* this pro has a crew or days on offer (Roman, 1 Jan 2027) */
+  .ppin .cr{position:absolute;left:58%;top:-12px;display:flex;align-items:center;gap:2px;height:21px;padding:0 7px 0 4px;border-radius:999px;background:#1F5FAD;color:#fff;border:2px solid #fff;font-size:12px;font-weight:800;line-height:1;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.3)}
+  .map-chip .crews{display:block;width:100%;margin:5px 0 0;padding:7px 0 3px;border:0;border-top:1px solid var(--border);background:none;font:inherit;font-weight:800;text-align:left;color:#1F5FAD;cursor:pointer}
+  .pcardm .crl{margin-top:8px;font-size:14px;font-weight:700;color:#1F5FAD}
   .ppin .sv{position:absolute;left:-7px;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff;color:#1F3D2B;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center}
   .ppin .sv svg{width:10px;height:10px}
   .maplibregl-ctrl-attrib{font-size:11px}
@@ -1524,6 +1528,7 @@ function openMap(){
   else { setZoomLimits(); updateRing(); }
   $('map-ring').classList.remove('hidden'); $('map-home').classList.remove('hidden');
   if (Date.now() - _prosAt > 60000 || !proRows.length) loadMapPros(); else { drawOpp(); renderProPins(); }
+  loadCrews();
 }
 
 // ── Centre circle (Roman, 31 Oct 2026: "same as yoodle.ca") ──
@@ -1616,6 +1621,17 @@ async function loadMapPros(){
   renderProPins();
 }
 
+// ── Crews on the map (Roman, 1 Jan 2027) ──
+// The same offers as + > Subcontractors available: open ones from approved pros within my travel radius. A tag with the number of
+// people on that pro's pin, a line in the box on top that opens the list, and the offer itself on the pro's card (proChat.crews).
+async function loadCrews(){
+  await Promise.all([loadSubs().catch(() => {}), loadOffers().catch(() => {})]);
+  if (pmap && proRows.length) renderProPins();
+}
+const crewsOf = id => id === (me && me.id) ? (myPro && myPro.status === 'approved' && myPro.visible ? myOffers.filter(offLive) : []) : subRows.filter(o => o.profile_id === id);
+const crewTag = id => { const l = crewsOf(id); if (!l.length) return ''; const n = Math.max(...l.map(o => o.crew_size || 1));
+  return `<span class="cr" title="${n > 1 ? 'Crew of ' + n + ' available' : 'Available to other trades'}">👷 ${n}</span>`; };
+
 function renderProPins(){
   if (!pmap) return;
   proMarkers.forEach(m => m.remove()); proMarkers = [];
@@ -1629,7 +1645,7 @@ function renderProPins(){
     const el = document.createElement('div');
     const paused = mine && !r.visible;
     el.className = 'ppin' + (mine ? ' me' : '') + (paused ? ' dim' : '');
-    el.innerHTML = esc(t ? t.emoji : '🔧') + (r.licence_verified_at ? '<span class="v">✓</span>' : '') + (idvIds.has(r.profile_id) ? '<span class="iv" title="ID checked by Stripe">✓</span>' : '') + (savedIds.has(r.profile_id) ? `<span class="sv" title="Saved">${SAVED_MARK}</span>` : '') + (mine ? '<span class="you">You</span>' : '');
+    el.innerHTML = esc(t ? t.emoji : '🔧') + (r.licence_verified_at ? '<span class="v">✓</span>' : '') + (idvIds.has(r.profile_id) ? '<span class="iv" title="ID checked by Stripe">✓</span>' : '') + (savedIds.has(r.profile_id) ? `<span class="sv" title="Saved">${SAVED_MARK}</span>` : '') + crewTag(r.profile_id) + (mine ? '<span class="you">You</span>' : '');
     el.onclick = ev => { ev.stopPropagation(); if (mine) showProCard(r, mine); else { $('pcardm').classList.add('hidden'); chatFrame(w => w.pfPro(r.profile_id)); } };
     proMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([ln, la]).addTo(pmap));
   });
@@ -1644,6 +1660,11 @@ function updateChip(){
   const opp = !oppData ? '' : mem ? `<span class="o">${mem.toLocaleString()}+ Yoodle members in your area</span>`
     : (oppData.cells || []).length ? '<span class="o">Yoodle members in your area</span>' : '';
   $('map-chip').innerHTML = `${opp}${nearby} other pro${nearby === 1 ? '' : 's'} within ${km} km<span class="s">Inside the circle · drag or zoom the map</span>`;
+  if (subRows.length) {
+    const n = subRows.length, what = subRows.every(o => o.kind === 'crew') ? 'crew' : 'subcontractor';
+    $('map-chip').insertAdjacentHTML('beforeend', `<button type="button" class="crews" id="chip-crews">👷 ${n} ${what}${n === 1 ? '' : 's'} available near you ›</button>`);
+    $('chip-crews').onclick = openSubs;
+  }
   $('map-chip').classList.remove('hidden');
 }
 
@@ -1659,6 +1680,7 @@ function showProCard(r, mine){
   $('pcardm').innerHTML = `<button class="x" type="button" aria-label="Close" onclick="$('pcardm').classList.add('hidden')">×</button>
     <div class="nm">${esc(mine ? 'You — ' + (pr.name || '') : (pr.name || 'Pro'))}</div>
     ${r.business_name ? `<div class="bz">${esc(r.business_name)}</div>` : ''}
+    ${mine ? crewsOf(me.id).map(o => `<div class="crl">${offIcon(o)} ${esc(offTitle(o))} · ${esc(offRange(o))}</div>`).join('') : ''}
     <div class="tr">${esc(trades)}</div>
     <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${badge}${paused ? '<span class="pill pend">Listing paused</span>' : ''}</div>
     ${r.bio ? `<div class="ds">${esc(r.bio)}</div>` : ''}
@@ -2305,7 +2327,7 @@ function chatFrameSize(){
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
   const f = _cf = document.createElement('iframe');
-  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=091611a-7';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
+  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=091611a-8';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
   f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
   _cfWait.unshift(w => w.pfBare(!FRAME_VIEW[currentTab]));
@@ -2337,6 +2359,17 @@ window.proChat = {   // called by /chat/pro-frame.js
   pro(){ return myPro; },
   saved(ids){ savedIds = new Set(ids); if (pmap && proRows.length) renderProPins(); },
   async offers(){ await loadOffers(); return myOffers.map(offerCard); },
+  async crews(id){   // what this pro has on offer, for the Pro card
+    try { await loadSubs(); } catch (_) { return []; }
+    return crewsOf(id).map(o => ({ id: o.id, title: offIcon(o) + ' ' + offTitle(o), when: offRange(o), price: offPrice$(o), pay: OFF_PAY[o.pay_terms] || '',
+      has: [o.own_tools ? 'Own hand tools' : '', o.own_transport ? 'Own transport' : '', o.power_tools ? 'Power tools' : '', o.wsib_on_file ? 'WSIB' : '', o.insured ? 'Insured' : ''].filter(Boolean).join(' · '), note: o.note || '',
+      btn: o.kind === 'crew' ? 'Request this crew' : 'Request' }));
+  },
+  crewRequest(id){
+    const o = subRows.find(x => x.id === id); if (!o) return toast('This offer is no longer available.');
+    $('sub-sub').textContent = `Trades and crews within ${rtwKm()} km of your business. Tap Request to message them.`;
+    renderSubs(); subCompose(o); $('sub-sheet').classList.add('open');
+  },
   offerEdit(id){ const o = myOffers.find(x => x.id === id); if (o) openOffer(o); },
   async offerCancel(id){ const { error } = await sb.rpc('cancel_my_subcontract_offer', { p_id: id }); if (!error) subAt = 0; return !error; },
   async editPost(id){ await loadPosts(); const t = myPosts.find(x => x.id === id); if (t) openPost(t.hire_kind, t); else toast('Couldn’t load your post. Please try again.'); },

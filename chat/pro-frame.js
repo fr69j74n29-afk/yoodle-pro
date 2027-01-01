@@ -30,6 +30,11 @@ body.pf-bare #view-main{visibility:hidden} /* Pro's map or Profile is behind: on
 #pf-offers:not(:empty)~#my-grid .mj-none{display:none}
 #view-main .myjobs-inner{padding-left:max(16px,calc((100% - 528px)/2));padding-right:max(16px,calc((100% - 528px)/2))}
 #view-main>.top-bar,#view-main>.bottom-nav,#view-main>.fab{display:none!important}
+.pf-crew{background:#F5F9FF;border:1.5px solid #BFD3F6;border-radius:var(--radius);padding:16px;margin-bottom:12px;color:#0F2A3D;flex-shrink:0}
+.pf-crew .k{font-size:12px;font-weight:800;letter-spacing:.5px;text-transform:uppercase;color:#1F5FAD}
+.pf-crew .t{font-size:17px;font-weight:800;margin:4px 0}
+.pf-crew .d{font-size:14px;line-height:1.5;color:#2C4252;overflow-wrap:anywhere}
+.pf-crew button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:var(--radius);background:#1F5FAD;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
 body>.toast{z-index:3000}`;
   document.head.appendChild(s);
 })();
@@ -62,6 +67,20 @@ window.pfPro=async function(id,share){
   await pfReady;if(!me)return;
   await openOtherProfile(id,'pro');
   if(share&&window._opShare?.id===id)shareOtherHelperPage();
+};
+// What this pro has on offer to other trades, first on their card. Pro only: yoodle.ca never shows these
+const _pfOther=openOtherProfile;let _pfCardN=0;
+openOtherProfile=async function(id,mode){
+  const n=++_pfCardN;
+  await _pfOther(id,mode);
+  if(mode!=='pro'||!me||id===me.id)return;
+  const l=await PF.crews?.(id)||[];
+  const block=document.querySelector('#op-content .op-contact-btn')?.parentElement;
+  if(!l.length||n!==_pfCardN||!block||!document.getElementById('op-modal').classList.contains('open'))return;
+  block.insertAdjacentHTML('beforebegin',l.map(o=>`<div class="pf-crew"><div class="k">Available to other trades</div><div class="t">${esc(o.title)}</div>
+    <div class="d"><b>${esc(o.when)}</b> · ${esc(o.price)}</div>${o.pay?`<div class="d">${esc(o.pay)}</div>`:''}${o.has?`<div class="d">${esc(o.has)}</div>`:''}${o.note?`<div class="d">${esc(o.note)}</div>`:''}
+    <button type="button" data-crew="${esc(o.id)}">${esc(o.btn)}</button></div>`).join(''));
+  document.querySelectorAll('#op-content [data-crew]').forEach(b=>b.onclick=()=>{closeCards();PF.crewRequest(b.dataset.crew);});
 };
 const _pfSaved=_svDraw;_svDraw=function(){_pfSaved();PF.saved?.([...SV.ids]);}; // the bookmarks on Pro's pins
 function pfHome(){const p=PF.pro?.();if(p&&p.lat!=null){userLat=+p.lat;userLng=+p.lng;}} // distances count from the business address
