@@ -230,7 +230,7 @@
   .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
   .dc p{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#2C4252} .dc p.warn{color:#8A3C00;font-weight:700}
   .dc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
-  .dc .acts.up{margin-top:0;padding-top:8px} .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
+  .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
   .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.top{background:var(--ok)}
@@ -423,7 +423,7 @@
     body.has-nav .map-pane{bottom:46%}
     body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
     body.has-nav .dash-btn{display:none}
-    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}
     body.has-nav .dash-t{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
@@ -768,7 +768,7 @@
   <div class="sheet">
     <button class="x" id="share-close" type="button" aria-label="Close">×</button>
     <h2 id="share-title">Share my page</h2>
-    <p class="sub" style="color:#2C4252">Send it to customers or post it on social media. Anyone can open it, no account needed.</p>
+    <p class="sub" id="share-sub" style="color:#2C4252">Send it to customers or post it on social media. Anyone can open it, no account needed.</p>
     <div class="sh-link"><span id="share-url"></span><button type="button" class="smallbtn pri" id="share-copy">Copy link</button></div>
     <div class="sh-note hidden" id="share-note"><b>For Instagram:</b> your link is copied. Paste it in your bio, or add it to a story with the Link sticker. <a href="https://www.instagram.com/" target="_blank" rel="noopener">Open Instagram</a></div>
     <div class="sh-g" id="share-g"></div>
@@ -1821,31 +1821,27 @@ function renderDash(){
   const hid = offHidden(), bio = (myPro.bio || '').trim().length, page = !hid && !myProfile.is_tester;
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
   const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan;
+  const shareApp = hid ? '' : '<button type="button" class="smallbtn" id="dash-share-app">Share my profile</button>';
   // averages of OTHER pros, without admins and the pro looking. Free pros also see the Pro plan average, paying pros don't (Roman, 1 Jan 2027)
   const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'top']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
-    return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(r[1])}</b>`).join('')}</div>`; };
+    return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(Math.round(r[1]))}</b>`).join('')}</div>`; };
   $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
-  + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>Visits to your page.' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? ` From: ${esc(from)}` : ''}</p>
+  + `<section class="dc"><h3>🌐 Your web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short to be discovered by Google, ChatGPT and other search engines. Write at least 60 characters (you have ${bio}).</p>` : ''}
     <p>${paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.'}</p>
-    <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
-  + `<section class="dc"><h3>📱 Your profile in the Yoodle app</h3>`
+    <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn${!hid && bio >= 60 ? '' : ' pri'}" id="dash-edit">Edit my info</button>${!hid ? `<button type="button" class="smallbtn${bio < 60 ? '' : ' pri'}" id="dash-share">Share my page</button>`
+      : myPro.status === 'pending' ? '' : '<button type="button" class="smallbtn live" id="dash-live">Go live</button>'}</div></section>`
+  + `<section class="dc"><h3>📱 Your profile views in the Yoodle app</h3>`
   + (d && d.free_avg != null ? `${cmp(d.app, d.free_avg, d.plan_avg)}<p>Views by Yoodle members.${!paid && d.plan_avg != null ? ' Averages are for other pros. Your results may differ.' : ''}</p>`
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
-  + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button></div>'
-    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">See the Pro plan</button></div>') + '</section>'
-  + `<section class="dc"><h3>⭐ Interest in your business</h3><div>
-    <div class="dl"><span>Requests from customers</span><b>${num(d && d.requests)}</b></div>
-    ${d && d.saved ? `<div class="dl"><span>Members who saved you (all time)</span><b>${num(d.saved)}</b></div>` : ''}</div>`
-    // one button: on → share, paused or expired → Go live (Roman, 1 Jan 2027)
-    + (!hid ? '<div class="acts up"><button type="button" class="smallbtn pri" id="dash-share">Share my page</button></div><p>Send your page to past customers or post it on social media. Each visit is a chance to be contacted.</p>'
-      : myPro.status === 'pending' ? '<p class="warn">Your listing is waiting for approval. You can share your page after that.</p>'
-      : `<div class="acts up"><button type="button" class="smallbtn live" id="dash-live">Go live</button></div><p class="warn">Your listing is ${myPro.visible ? 'expired' : 'paused'}, so customers can’t see you or your page.</p>`) + '</section>';
+  + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button>' + shareApp + '</div>'
+    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">See the Pro plan</button>' + shareApp + '</div>') + '</section>';
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
-  if ($('dash-share')) $('dash-share').onclick = openShare;
+  if ($('dash-share')) $('dash-share').onclick = () => openShare();
+  if ($('dash-share-app')) $('dash-share-app').onclick = () => openShare(true);
   if ($('dash-live')) $('dash-live').onclick = async () => { const b = $('dash-live'); b.disabled = true; b.textContent = 'Going live…'; await setListing(true); renderDash(); };
   if ($('dash-page')) $('dash-page').onclick = openMyPage;
   if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
@@ -1881,12 +1877,38 @@ $('mp-back').onclick = closeMyPage; $('mp-share').onclick = () => openShare();
 window.addEventListener('popstate', () => { if (!(history.state && history.state.mypage)) closeMyPage(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share-sheet').classList.contains('open')) closeMyPage(); });
 
-// Share my web page (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it. Nothing is sent by Yoodle.
-function openShare(){
-  if (myProfile.is_tester) return toast('Test accounts have no public web page.');
-  if (offHidden()) return toast('Your page is hidden. Customers see it ' + offHidden() + '.');
-  const url = 'https://yoodle.ca/pros/go/' + me.id, biz = myPro.business_name || myProfile.name || 'my business';
-  const text = `Hi! Here’s ${biz} on Yoodle:`, u = encodeURIComponent(url), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
+// My web page's own address, /pros/{trade}/{business}. Same list and rules as loadData, slugify and SLUG in pros.ts (edge function job-pages),
+// keep them in step: two pros in a trade with the same name → the later one's page ends in 6 characters of their id.
+// Not in the list or no answer → the /pros/go/{id} link, which always finds the page.
+const pageSlug = s => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '').replace(/&/g, ' and ').toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/g, '');
+async function myPageUrl(){
+  const go = 'https://yoodle.ca/pros/go/' + me.id, tslug = r => { const k = (r.trades || [])[0], t = TRADES.find(x => x.key === k);
+    return { carpenter: 'framer', finish_carpenter: 'finish-carpenter' }[k] || pageSlug(t && t.label); };
+  try {
+    const q = sb.rpc('get_pros_near', { user_lat: 56.13, user_lng: -106.35, radius_km: 6000, lim: 500 }).select('profile_id,trades,business_name,is_tester');
+    const { data, error } = await Promise.race([q, new Promise(r => setTimeout(() => r({ error: 1 }), 4000))]);
+    if (error) return go;
+    const used = new Set();
+    for (const r of (data || []).filter(r => !r.is_tester && r.business_name).sort((a, b) => a.profile_id.localeCompare(b.profile_id))) {
+      const trade = tslug(r); let slug = pageSlug(r.business_name) || 'pro';
+      if (used.has(trade + '/' + slug)) slug += '-' + r.profile_id.slice(0, 6);
+      used.add(trade + '/' + slug);
+      if (r.profile_id === me.id) return trade ? `https://yoodle.ca/pros/${trade}/${slug}` : go;
+    }
+  } catch (_) {}
+  return go;
+}
+
+// Share my web page, or my profile in the Yoodle app (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it.
+// Nothing is sent by Yoodle. The app link is the one Yoodle's own Pro card shares.
+async function openShare(app){
+  if (myProfile.is_tester) return toast(app ? 'Customers can’t see test accounts.' : 'Test accounts have no public web page.');
+  if (offHidden()) return toast(`Your ${app ? 'profile' : 'page'} is hidden. Customers see it ${offHidden()}.`);
+  $('share-title').textContent = app ? 'Share my profile' : 'Share my page';
+  $('share-sub').textContent = app ? 'This link opens your profile in Yoodle, where people can message you. They need a free Yoodle account.' : 'Send it to customers or post it on social media. Anyone can open it, no account needed.';
+  const url = app ? `https://yoodle.ca/?helper=${me.id}&s=pro` : await myPageUrl(), biz = myPro.business_name || myProfile.name || 'my business';
+  const text = app ? `Hi! Message ${biz} on Yoodle:` : `Hi! Here’s ${biz} on Yoodle:`, u = encodeURIComponent(url), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
   $('share-url').textContent = url.replace('https://', '');
   // Instagram has no link a website can share to: copy, then paste it there
   const to = [[phone && '💬', 'Text message', `sms:?&body=${t}%20${u}`], ['🟢', 'WhatsApp', `https://wa.me/?text=${t}%20${u}`],
