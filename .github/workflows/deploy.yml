@@ -1,0 +1,74 @@
+# Publishes pro.yoodle.ca to GitHub Pages on every push to main or staging (same idea as yoodle-web).
+#   main    → https://pro.yoodle.ca/          (the live site)
+#   staging → https://pro.yoodle.ca/staging/  (to try changes first; same live database, so use a test account)
+# Every run builds both branches. GitHub only lets main publish, so a push to staging starts the run on main.
+# Needs: Settings → Pages → Source = "GitHub Actions".
+name: Deploy site
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  start-on-main:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          path: src-main
+      - uses: actions/checkout@v7
+        id: staging
+        continue-on-error: true # no staging branch: publish the live site alone
+        with:
+          ref: staging
+          path: src-staging
+      - name: Build (main at /, staging at /staging/)
+        run: |
+          copy() { mkdir -p "$2"; (cd "$1" && tar --exclude=./.git --exclude=./.github -cf - .) | tar -xf - -C "$2"; }
+          check() { for f in $(find "$1" -name '*.js'); do node --check "$f"; done; test -s "$1/index.html"; test -s "$1/chat/index.html"; }
+          copy src-main _site; check _site
+          if [ -f src-staging/index.html ]; then
+            copy src-staging _site/staging
+            rm -f _site/staging/CNAME _site/staging/robots.txt _site/staging/sitemap.xml
+            # a mistake on staging must not stop the live site: leave staging out then, and say so
+            if (set -e; check _site/staging); then
+              find _site/staging -name '*.html' -exec sed -i '0,/<head[^>]*>/s//&<meta name="robots" content="noindex,nofollow">/' {} +
+            else echo "::warning::staging has an error and was not published"; rm -rf _site/staging; fi
+          fi
+          test "$(cat _site/CNAME)" = "pro.yoodle.ca"
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

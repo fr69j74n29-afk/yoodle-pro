@@ -878,6 +878,9 @@
 const SB_URL = 'https://pyzugtltkbpcxvokdmps.supabase.co';
 const SB_KEY = 'sb_publishable_9qnjqRwusYBArg79bBv81w_kauJZPBZ';
 const sb = supabase.createClient(SB_URL, SB_KEY);
+// Staging copy: the staging branch is published at pro.yoodle.ca/staging/ (.github/workflows/deploy.yml). Same database and login as live.
+const BASE = location.pathname.startsWith('/staging/') ? '/staging/' : '/';
+if (BASE !== '/') { const b = document.querySelector('.brand'); b.href = BASE; b.querySelector('.pro-tag').textContent = 'Pros staging'; }
 
 let me = null;
 let _appStartedFor = null;   // start-up runs once per signed-in user (same lesson as yoodle.ca, 9 Oct)
@@ -1054,7 +1057,7 @@ $('auth').addEventListener('click', e => { if (e.target === $('auth')) closeAuth
 $('hdr-btn').onclick = () => { if (me) signOut(); else openAuth(); };
 
 $('btn-google').onclick = async () => {
-  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/' } });
+  const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + BASE } });
   if (error) setMsg('msg-email', 'Google sign-in failed. Please try email instead.', 'err');
 };
 
@@ -1062,7 +1065,7 @@ $('btn-send').onclick = async () => {
   const email = $('email').value.trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { setMsg('msg-email', 'Please enter a valid email.', 'err'); return; }
   const b = $('btn-send'); b.disabled = true; setMsg('msg-email', 'Sending…');
-  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + '/', shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { emailRedirectTo: location.origin + BASE, shouldCreateUser: true } });
   b.disabled = false;
   if (error) { setMsg('msg-email', error.status === 429 ? 'Too many tries. Please wait a minute and try again.' : 'Could not send the code. Please try again.', 'err'); return; }
   $('sent-to').textContent = email;
@@ -2507,7 +2510,7 @@ function chatFrameSize(){
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
   const f = _cf = document.createElement('iframe');
-  f.id = 'chat-frame'; f.title = 'Messages'; f.src = '/chat/'; f.allow = 'clipboard-write; camera'; f.classList.toggle('on', currentTab === 'messages');
+  f.id = 'chat-frame'; f.title = 'Messages'; f.src = BASE + 'chat/'; f.allow = 'clipboard-write; camera'; f.classList.toggle('on', currentTab === 'messages');
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
   document.body.appendChild(f);
 }
