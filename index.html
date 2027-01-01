@@ -1613,11 +1613,11 @@ function maybeReloadPros(){
 // The glow fades out past neighbourhood zoom, so it can't be read street by street.
 // Total = ALL members within the pro's travel radius (on the map or not), count only, rounded down to 10s
 // (Roman, 30 Oct: "show total members … just don't want to disclose their location"). Under 20 → no number.
-// Pulled once a day, not every time the map opens or moves (Roman, 1 Jan 2027: it only shows the direction). Kept on this device for
+// Pulled once a month, not every time the map opens or moves (Roman, 1 Jan 2027: it only shows the direction). Kept on this device for
 // this account. Moving the map never pulls it: it's always around the business address. A new address pulls a new one only when it's more
 // than 10 km away (Roman, same day); a new travel radius does too, the members count is for that radius. If a pull fails, the last one
 // stays and the next map load tries again.
-const OPP_KEY = 'yoodle_pro_glow', OPP_MS = 24 * 3600e3, OPP_MOVE_KM = 10;
+const OPP_KEY = 'yoodle_pro_glow', OPP_MS = 30 * 24 * 3600e3, OPP_MOVE_KM = 10;
 let _oppFor = '', _oppAt = 0, _oppBusy = '';   // _oppFor: account|lat|lng|radius it was pulled for
 function oppSame(a, b){   // pulled for the same account and radius, from within 10 km?
   const x = String(a || '').split('|'), y = String(b || '').split('|');
