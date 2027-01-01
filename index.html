@@ -1614,23 +1614,29 @@ function maybeReloadPros(){
 // Total = ALL members within the pro's travel radius (on the map or not), count only, rounded down to 10s
 // (Roman, 30 Oct: "show total members … just don't want to disclose their location"). Under 20 → no number.
 // Pulled once a day, not every time the map opens or moves (Roman, 1 Jan 2027: it only shows the direction). Kept on this device for
-// this account; a new business address or travel radius pulls a new one. If a pull fails, the last one stays and the next map load tries again.
-const OPP_KEY = 'yoodle_pro_glow', OPP_MS = 24 * 3600e3;
-let _oppFor = '', _oppAt = 0, _oppBusy = '';
+// this account. Moving the map never pulls it: it's always around the business address. A new address pulls a new one only when it's more
+// than 10 km away (Roman, same day); a new travel radius does too, the members count is for that radius. If a pull fails, the last one
+// stays and the next map load tries again.
+const OPP_KEY = 'yoodle_pro_glow', OPP_MS = 24 * 3600e3, OPP_MOVE_KM = 10;
+let _oppFor = '', _oppAt = 0, _oppBusy = '';   // _oppFor: account|lat|lng|radius it was pulled for
+function oppSame(a, b){   // pulled for the same account and radius, from within 10 km?
+  const x = String(a || '').split('|'), y = String(b || '').split('|');
+  return x.length === 4 && x[0] === y[0] && x[3] === y[3] && kmBetween(+x[1], +x[2], +y[1], +y[2]) <= OPP_MOVE_KM;
+}
 async function loadOpp(km){
   const mine = [me.id, myPro.lat, myPro.lng, km].join('|');
-  const fresh = () => _oppFor === mine && oppData && Date.now() - _oppAt < OPP_MS && _oppAt <= Date.now();
-  if (_oppFor !== mine) {
+  const fresh = () => oppData && Date.now() - _oppAt < OPP_MS && _oppAt <= Date.now();
+  if (!oppSame(_oppFor, mine)) {
     oppData = null; _oppFor = mine; _oppAt = 0;
-    try { const c = JSON.parse(localStorage.getItem(OPP_KEY) || 'null'); if (c && c.for === mine && c.data) { oppData = c.data; _oppAt = c.at; } } catch (_) {}
+    try { const c = JSON.parse(localStorage.getItem(OPP_KEY) || 'null'); if (c && oppSame(c.for, mine) && c.data) { oppData = c.data; _oppAt = c.at; _oppFor = c.for; } } catch (_) {}
   }
   drawOpp(); renderProPins();
   if (fresh() || _oppBusy === mine) return;
   _oppBusy = mine;
   const { data, error } = await sb.rpc('get_pro_opportunity_glow', { p_radius_km: Math.min(150, Math.max(30, km * 3)) });
   if (_oppBusy === mine) _oppBusy = '';
-  if (_oppFor !== mine || error || !data) return;   // signed out or moved meanwhile, or the pull failed
-  oppData = data; _oppAt = Date.now();
+  if (!oppSame(_oppFor, mine) || error || !data) return;   // signed out or moved meanwhile, or the pull failed
+  oppData = data; _oppAt = Date.now(); _oppFor = mine;
   try { localStorage.setItem(OPP_KEY, JSON.stringify({ for: mine, at: _oppAt, data })); } catch (_) {}
   drawOpp(); renderProPins();
 }
