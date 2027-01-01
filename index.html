@@ -226,6 +226,7 @@
   .dash-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
   .dash h2{margin:0;font-size:20px} .dash .per{margin:0;font-size:14px;color:#2C4252}
   .dash-g{display:grid;gap:12px}
+  .dash-pv{display:flex;align-items:center;gap:12px;background:#FFF3EA;border:1px solid #F6C9A6;border-radius:12px;padding:10px 14px;margin-bottom:12px;font-size:14.5px;line-height:1.4;color:var(--ink)} .dash-pv.hidden{display:none} .dash-pv span{flex:1} .dash-pv .smallbtn{min-height:44px;flex-shrink:0}
   .dc{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;min-width:0}
   .dc h3{margin:0 0 6px;font-size:16px}
   .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
@@ -548,7 +549,7 @@
             <li>Always visible on the yoodle.ca map while subscribed — not only behind the 🔍 PRO filter</li>
             <li>Listed first in Find a PRO</li>
             <li>Licence and/or business verification included<small>Requires ID verification first ($2.99 one-time)</small></li>
-            <li>Featured weekly in Yoodle's “Pros near you” posts on Facebook, Instagram &amp; X</li>
+            <li>Featured weekly in Yoodle's “Pros near you” posts on Social Media (Facebook, Instagram, X &amp; other)</li>
             <li>Instant text alerts for new inquiries <span class="soon">Coming soon</span></li>
             <li>“Meet the Pro” YouTube or TikTok video on your page<small>Free bonus with a yearly founder plan · otherwise a paid extra (coming soon)</small></li>
           </ul>
@@ -667,7 +668,7 @@
       <div class="map-msg hidden" id="map-msg"></div>
       <div class="pcardm hidden" id="pcardm"></div>
       </div>
-      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><div class="dash-t"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div></div><div class="dash-g" id="dash-g"></div></div></div>
+      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><div class="dash-t"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div></div><div class="dash-pv hidden" id="dash-pv"></div><div class="dash-g" id="dash-g"></div></div></div>
       <button type="button" class="dash-btn" id="dash-btn" aria-expanded="false" aria-controls="dash"></button>
     </div>
 
@@ -1180,7 +1181,7 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings(); closeMyPage();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _social = null; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _social = null; _pv = null; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['share-sheet','plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1286,7 +1287,7 @@ async function startApp(){
   myPro = pp.data || null;
   myCred = pc.data || null;
   loadIdvIds();
-  if (myPro) { setNav(true); goTab((_idvReturn || _planReturn) ? 'profile' : (currentTab || 'map')); loadConvs(); chatFrameStart(); if (_idvReturn) handleIdvReturn(); if (_planReturn) handlePlanReturn(); }
+  if (myPro) { setNav(true); goTab((_idvReturn || _planReturn) ? 'profile' : (currentTab || 'map')); if (PREVIEW && currentTab === 'map' && !sideBar()) dashShow(true); loadConvs(); chatFrameStart(); if (_idvReturn) handleIdvReturn(); if (_planReturn) handlePlanReturn(); }
   else { setNav(false); openSetup(false); }
   $('hdr-btn').classList.toggle('hidden', !!myPro); $('hdr-btn').textContent = 'Sign out';
   $('hdr-help').classList.remove('hidden');   // signed in and not suspended (suspended page shows support email)
@@ -1841,7 +1842,41 @@ function socialCard(){
   return `<section class="dc" id="dash-social"><h3>Pro social media activity</h3>${h}</section>`;
 }
 
+// Admin preview, ?preview=<pro id> (Roman, 1 Jan 2027): the dashboard as that pro sees it, read only. The admin stays signed in as themselves;
+// the database gives the numbers to admins only (admin_preview_pro_dashboard). Messages, map and profile stay the admin's own.
+let PREVIEW = (/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.exec(new URLSearchParams(location.search).get('preview') || '') || [null])[0], _pv = null, _pvIn = false;
+function previewEnd(msg){
+  PREVIEW = null; _pv = null; $('dash-pv').classList.add('hidden');
+  try { history.replaceState(history.state, '', location.pathname); } catch (_) {}
+  if (msg) toast(msg); _dashAt = 0; loadDash(true);
+}
+async function loadPreview(){
+  renderDash();
+  const who = me && me.id, id = PREVIEW, { data, error } = await sb.rpc('admin_preview_pro_dashboard', { p_pro: id });
+  if (!me || me.id !== who || PREVIEW !== id) return;
+  if (error || !data) return previewEnd(error ? 'Only Yoodle admins can preview a pro’s dashboard.' : 'No pro with this link.');
+  _pv = data; renderDash();
+}
+function renderPreview(){
+  const bar = $('dash-pv'); bar.classList.remove('hidden');
+  bar.innerHTML = `<span>${_pv ? `<b>Preview: what ${esc(_pv.name || 'this pro')} sees.</b> Read only. The map and menu are still yours.` : 'Loading the preview…'}</span><button type="button" class="smallbtn">Close preview</button>`;
+  bar.querySelector('button').onclick = () => previewEnd();
+  if (!_pv) { $('dash-g').innerHTML = ''; return; }
+  const keep = [myPro, myProfile, _myPlan, _dash, _social, _dashErr];
+  _pvIn = true;
+  try {
+    myPro = { status: _pv.status, visible: _pv.visible, expires_at: _pv.expires_at, bio: 'x'.repeat(_pv.bio) }; myProfile = { is_tester: _pv.tester };
+    _social = _pv.social; _myPlan = _pv.social && _pv.social.paid ? { plan_key: 'pro' } : null; _dash = _pv.dash; _dashErr = !_dash;
+    renderDash();
+  } finally { _pvIn = false; [myPro, myProfile, _myPlan, _dash, _social, _dashErr] = keep; }
+  const id = _pv.id, no = () => toast('Preview only. This button works for the pro.');
+  document.querySelectorAll('#dash-g button').forEach(b => { b.onclick = no; });
+  if ($('dash-page')) $('dash-page').onclick = () => openMyPage(id);
+  if ($('dash-see-app')) $('dash-see-app').onclick = () => chatFrame(w => w.pfPro(id));
+}
+
 async function loadDash(force){
+  if (PREVIEW) return loadPreview();
   renderDash();
   if (!force && _dashAt && Date.now() - _dashAt < 600000) return;
   const who = me && me.id; _dashAt = Date.now();
@@ -1853,6 +1888,7 @@ async function loadDash(force){
 }
 function renderDash(){
   if (!me || !myPro) return;
+  if (PREVIEW && !_pvIn) return renderPreview();
   const d = _dash, num = v => d ? Number(v || 0).toLocaleString('en-CA') : '–', n1 = (v, w) => `${num(v)} <small>${w}${d && Number(v) === 1 ? '' : 's'}</small>`;
   const hid = offHidden(), bio = (myPro.bio || '').trim().length, page = !hid && !myProfile.is_tester;
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
@@ -1886,16 +1922,16 @@ function renderDash(){
   if ($('dash-see-app')) $('dash-see-app').onclick = () => { $('pcardm').classList.add('hidden'); chatFrame(w => w.pfPro(me.id)); };   // the card members see in Yoodle, without Contact
   if ($('dash-share-app')) $('dash-share-app').onclick = () => openShare(true);
   if ($('dash-live')) $('dash-live').onclick = async () => { const b = $('dash-live'); b.disabled = true; b.textContent = 'Going live…'; await setListing(true); renderDash(); };
-  if ($('dash-page')) $('dash-page').onclick = openMyPage;
+  if ($('dash-page')) $('dash-page').onclick = () => openMyPage();
   if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
 }
 
 // My web page inside the app, with a way back (Roman, 1 Jan 2027). The phone's Back button closes it too.
 // sandbox without allow-same-origin: the page can't reach its browser storage there, so its visit counter stops and my own look isn't
 // counted as a visit. Its buttons don't work there either: a click that leaves the page brings the page back.
-function openMyPage(){
+function openMyPage(id = me.id){
   let settled = false, t = 0;
-  const url = 'https://yoodle.ca/pros/go/' + me.id, box = $('mp-body'), f = document.createElement('iframe');
+  const url = 'https://yoodle.ca/pros/go/' + id, box = $('mp-body'), f = document.createElement('iframe');
   f.title = 'My web page'; f.setAttribute('sandbox', 'allow-scripts');
   f.onload = () => { if (!f.isConnected) return;
     if (settled) { settled = false; f.src = url; toast('This is a preview. The buttons work for customers.'); }
@@ -1946,6 +1982,7 @@ async function myPageUrl(){
 // Share my web page, or my profile in the Yoodle app (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it.
 // Nothing is sent by Yoodle. The app link is the one Yoodle's own Pro card shares.
 async function openShare(app){
+  if (PREVIEW) return toast('Preview only. This button works for the pro.');
   if (myProfile.is_tester) return toast(app ? 'Customers can’t see test accounts.' : 'Test accounts have no public web page.');
   if (offHidden()) return toast(`Your ${app ? 'profile' : 'page'} is hidden. Customers see it ${offHidden()}.`);
   $('share-title').textContent = app ? 'Share my profile' : 'Share my page';
