@@ -233,7 +233,7 @@
   .dc .acts.up{margin-top:0;padding-top:8px} .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
-  .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.plan{background:var(--ok)}
+  .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.top{background:var(--ok)}
   .cmp b{font-size:18px;text-align:right}
   .dl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:#2C4252} .dl:first-of-type{border-top:0}
   .dl b{font-size:20px;color:var(--ink)}
@@ -1822,7 +1822,7 @@ function renderDash(){
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
   const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan;
   // averages of OTHER pros, without admins and the pro looking. Free pros also see the Pro plan average, paying pros don't (Roman, 1 Jan 2027)
-  const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'plan']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
+  const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'top']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
     return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(r[1])}</b>`).join('')}</div>`; };
   $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
   + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>Visits to your page.' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? ` From: ${esc(from)}` : ''}</p>
