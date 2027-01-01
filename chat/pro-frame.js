@@ -48,7 +48,7 @@ openIdvConsent=function(){closeCards();PF.openIdv();};
 const _pfNav=nav;
 nav=function(view){ // from inside Yoodle's screens; Pro's own menu comes in through pfShow()
   const tab=PF_TAB[view];
-  if(tab){PF.at(tab);return _pfGo(view);}
+  if(tab){PF.at?.(tab);return _pfGo(view);}
   closeCards();
   if(view==='helper')return void window.open('https://yoodle.ca/','_blank','noopener'); // the helper profile is on yoodle.ca
   PF.go({profile:'profile',post:'plus',postjob:'plus'}[view]||'map');
@@ -63,8 +63,8 @@ window.pfPro=async function(id,share){
   await openOtherProfile(id,'pro');
   if(share&&window._opShare?.id===id)shareOtherHelperPage();
 };
-const _pfSaved=_svDraw;_svDraw=function(){_pfSaved();PF.saved([...SV.ids]);}; // the bookmarks on Pro's pins
-function pfHome(){const p=PF.pro();if(p&&p.lat!=null){userLat=+p.lat;userLng=+p.lng;}} // distances count from the business address
+const _pfSaved=_svDraw;_svDraw=function(){_pfSaved();PF.saved?.([...SV.ids]);}; // the bookmarks on Pro's pins
+function pfHome(){const p=PF.pro?.();if(p&&p.lat!=null){userLat=+p.lat;userLng=+p.lng;}} // distances count from the business address
 const _pfEmpty=emptyState;
 emptyState=function(i,t,x){return _pfEmpty(i,t,/browse the map/.test(x||'')?'Tap + to post a job or offer your work. Requests from homeowners show up here.':x);};
 
@@ -73,7 +73,7 @@ document.getElementById('my-grid').insertAdjacentHTML('beforebegin','<div id="pf
 const _pfJobs=loadMyJobs;
 loadMyJobs=function(){pfOffers();return _pfJobs();};
 async function pfOffers(){
-  const r=await PF.offers().catch(()=>null);if(!r)return; // the last ones stay
+  const r=await PF.offers?.().catch(()=>null);if(!r)return; // the last ones stay
   const b="flex:1;padding:11px;border-radius:var(--radius-sm);font-family:'Nunito',sans-serif;font-size:14px;font-weight:800;cursor:pointer;";
   document.getElementById('pf-offers').innerHTML=r.map(o=>`<div class="job-card" style="--jc:var(--orange);cursor:default;margin-bottom:12px">
     <div style="color:var(--${o.live?'teal':'muted'});font-size:13.5px;font-weight:800;margin-bottom:4px">${esc(o.kind)} · ${esc(o.state)}</div>
@@ -118,7 +118,7 @@ let _pfReadyGo;const pfReady=new Promise(r=>{_pfReadyGo=r;});
 window.pfSize=function(o){for(const k in o)document.documentElement.style.setProperty(k,o[k]+'px');};
 // A button of Pro's menu was tapped: 'browse' | 'myjobs' | 'messages'
 let _pfView=null;
-window.pfShow=function(view){_pfView=view;if(document.body.classList.contains('pf-on'))_pfGo(view);};
+window.pfShow=function(view='messages'){_pfView=view;if(document.body.classList.contains('pf-on'))_pfGo(view);};
 window.pfActivity=function(){tabDirty('myjobs');if(document.getElementById('app-myjobs').classList.contains('active'))loadMyJobs();}; // a post or offer was saved
 // A chat from Activity or Help: a row of get_conversations
 window.pfOpen=async function(c){

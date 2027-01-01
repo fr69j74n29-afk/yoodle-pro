@@ -69,10 +69,11 @@
   .sheet{background:var(--surface);width:100%;max-width:560px;border-radius:20px 20px 0 0;padding:22px 16px calc(22px + env(safe-area-inset-bottom))}
   /* every sheet fits the screen and scrolls inside (31 Oct 2026; ID sheet was cut off on iPhone SE / small Android / sideways) — same idea as yoodle.ca's 90% cap */
   /* dvh, never vh: on an iPhone vh counts the part behind Safari's bars, so the top of a long form and its X went under them (1 Jan 2027).
-     --vvt and --vvh: what's left of the screen while the keyboard is up, see sheetFit() */
-  .scrim{top:var(--vvt,0px);height:var(--vvh,auto);box-shadow:0 0 0 100vmax rgba(15,42,61,.45)}
-  .sheet{max-height:80vh;max-height:calc(var(--vvh,100dvh) - 16px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+     html.kb, --vvt and --vvh: what's left of the screen while the keyboard is up, see sheetFit() */
+  .sheet{max-height:80vh;max-height:calc(100dvh - 16px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
   @media(min-width:600px){.scrim{align-items:center}.sheet{border-radius:20px}}
+  html.kb .scrim{top:var(--vvt);height:var(--vvh);box-shadow:0 0 0 100vmax rgba(15,42,61,.45)}
+  html.kb .sheet{max-height:calc(var(--vvh) - 16px)}
   .sheet>.x{position:sticky;top:-10px;z-index:2;width:44px;height:44px;margin:-10px -8px 0 8px;border-radius:50%;background:var(--surface)} /* stays while the form scrolls */
   .sheet h2{margin:0 0 6px;font-size:22px}
   .sheet .sub{color:var(--ink2);margin:0 0 18px;font-size:15px}
@@ -294,6 +295,7 @@
   .kind-btn b{display:block;font-size:16px}
   .kind-btn .d{color:var(--ink2);font-size:13.5px}
   .kind-btn:disabled{opacity:.55;cursor:default}
+  .kind-btn.kind-btn.none{background:#fff;border-color:var(--border)} .kind-btn.none .e{opacity:.45} .kind-btn.none b{color:var(--ink2)}
   /* Available now (26 Nov 2026): Ready to work helpers near the pro */
   .kind-btn.now{border-color:#F2C94C;background:#FFFBEA}
   .kind-btn .cnt{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#8a5a00;background:#FFF1D6;border-radius:999px;padding:1px 8px;vertical-align:middle}
@@ -682,8 +684,8 @@
     <h2 id="plus-title">What do you need?</h2>
     <p class="sub">Hire a helper or a subcontractor, or offer your own days to other trades. Free for Pros.</p>
     <div class="plus-gh first">Hire help</div>
-    <button type="button" class="kind-btn now hidden" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow</span></span></button>
-    <button type="button" class="kind-btn subs hidden" id="kind-subs"><span class="e">👷</span><span><b><span id="kind-subs-t">Subcontractors available</span> <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
+    <button type="button" class="kind-btn now" id="kind-now"><span class="e">⚡</span><span><b>Available now <span class="cnt hidden" id="kind-now-n"></span></b><span class="d" id="kind-now-d">Helpers ready to work today or tomorrow</span></span></button>
+    <button type="button" class="kind-btn subs" id="kind-subs"><span class="e">👷</span><span><b><span id="kind-subs-t">Subcontractors available</span> <span class="cnt blue hidden" id="kind-subs-n"></span></b><span class="d" id="kind-subs-d">Trades and crews offering their days</span></span></button>
     <button type="button" class="kind-btn" data-kind="day_help"><span class="e">🧰</span><span><b>Day help</b><span class="d">A one-off job — a helper for a day</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">🕐</span><span><b>Part-time <span class="soon">Coming soon</span></b><span class="d">Regular hours each week</span></span></button>
     <button type="button" class="kind-btn" disabled><span class="e">💼</span><span><b>Full-time <span class="soon">Coming soon</span></b><span class="d">A full-time hire</span></span></button>
@@ -1064,7 +1066,7 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; savedIds = new Set(); myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1815,18 +1817,17 @@ function refreshActivity(){ loadPosts(); loadConvs(); if (_cf) chatFrame(w => w.
 
 $('act-plus').onclick = async () => {
   if (myPro && myPro.status === 'suspended') return toast('Your Pro listing is suspended. Contact support@yoodle.ca.');
-  if (!_postsAt) await loadPosts();
-  // Available now / Subcontractors show only when someone is available, so load both counts first
-  // (cached 60 s; wait at most 1.5 s so the menu never hangs) — the options don't pop in under a finger
-  await Promise.race([Promise.all([rtwCount(), subCount()]), new Promise(r => setTimeout(r, 1500))]);
+  // Load both counts first (cached 60 s; wait at most 1.5 s so the menu never hangs), so they don't change under a finger.
+  // My posts too: one may have been cancelled in Activity, and the 10-post limit counts them
+  await Promise.race([Promise.all([rtwCount(), subCount(), loadPosts()]), new Promise(r => setTimeout(r, 1500))]);
   $('plus-sheet').classList.add('open');
 };
 // Keyboard up: the open sheet takes the part of the screen above it, so its X and the field being typed in stay in view
 function sheetFit(){
   const v = window.visualViewport, st = document.documentElement.style; if (!v) return;
   const on = v.scale < 1.05 && window.innerHeight - v.height > 120 && !!document.querySelector('.scrim.open');
-  if (!on) { st.removeProperty('--vvt'); st.removeProperty('--vvh'); return; }
-  st.setProperty('--vvt', v.offsetTop + 'px'); st.setProperty('--vvh', v.height + 'px');
+  if (on) { st.setProperty('--vvt', v.offsetTop + 'px'); st.setProperty('--vvh', v.height + 'px'); }
+  document.documentElement.classList.toggle('kb', on);
 }
 if (window.visualViewport) {
   visualViewport.addEventListener('scroll', sheetFit);
@@ -1868,11 +1869,11 @@ async function rtwCount(){
   const n = $('kind-now-n'), d = $('kind-now-d');
   try {
     const rows = await loadRtw();
-    // the option shows only when someone is ready nearby (Roman, 26 Nov 2026)
-    $('kind-now').classList.toggle('hidden', !rows.length);
+    // always there, so Pros know it exists; greyed when no one is ready nearby (Roman, 1 Jan 2027). A tap then says how it works
+    $('kind-now').classList.toggle('none', !rows.length);
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-    d.textContent = 'Ready to work today or tomorrow';
-  } catch(_) { $('kind-now').classList.add('hidden'); }
+    d.textContent = rows.length ? 'Ready to work today or tomorrow' : 'No one is ready near you right now';
+  } catch(_) { n.classList.add('hidden'); d.textContent = 'Helpers ready to work today or tomorrow'; $('kind-now').classList.remove('none'); }
 }
 const rtwWhen = h => h.today && h.tomorrow ? 'Ready today & tomorrow' : h.today ? 'Ready today' : 'Ready tomorrow';
 const rtwFirst = h => String(h.name || 'Helper').trim().split(/\s+/)[0];
@@ -2080,7 +2081,7 @@ $('off-go').onclick = async () => {
   $('off-sheet').classList.remove('open');
   toast(offEdit ? '✅ Offer updated' : (myPro.status === 'pending' ? '✅ Offer saved — other Pros see it once you’re approved' : '✅ Offer posted — Pros near you can see it'));
   offEdit = null; subAt = 0;
-  goTab('activity');
+  refreshActivity(); goTab('activity');
 };
 
 /* Subcontractors available (other pros' offers) */
@@ -2093,14 +2094,16 @@ async function loadSubs(force){
   subAt = Date.now();
   return subRows;
 }
+const SUBS_TXT = $('kind-subs-d').textContent;
 async function subCount(){
   const n = $('kind-subs-n'), d = $('kind-subs-d');
   try {
     const rows = await loadSubs();
-    // the option shows only when there are offers nearby (Roman, 26 Nov 2026)
-    $('kind-subs').classList.toggle('hidden', !rows.length);
+    $('kind-subs').classList.toggle('none', !rows.length);   // always there, like Available now
+    $('kind-subs-t').textContent = rows.length ? 'Subcontractors available' : 'Subcontractors';
+    d.textContent = rows.length ? SUBS_TXT : 'No offers near you right now';
     n.textContent = rows.length ? rows.length + ' near you' : ''; n.classList.toggle('hidden', !rows.length);
-  } catch(_) { $('kind-subs').classList.add('hidden'); }
+  } catch(_) { n.classList.add('hidden'); d.textContent = SUBS_TXT; $('kind-subs').classList.remove('none'); }
 }
 function renderSubChips(){
   const cnt = {}; subRows.forEach(o => cnt[o.trade] = (cnt[o.trade] || 0) + 1);
@@ -2300,7 +2303,8 @@ function chatFrameSize(){
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
   const f = _cf = document.createElement('iframe');
-  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/'; f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
+  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=091611a-7';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
+  f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
   _cfWait.unshift(w => w.pfBare(!FRAME_VIEW[currentTab]));
   document.body.appendChild(f);
