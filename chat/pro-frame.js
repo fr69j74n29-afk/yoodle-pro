@@ -17,9 +17,9 @@ const PF_HERE=['messages','contacts','teams'];
 html,body{background:transparent}
 body{height:100%;padding-top:var(--pf-top,0px);padding-bottom:var(--pf-bottom,0px);max-width:none}
 #view-main{display:flex!important;flex-direction:column;flex:1;min-height:0;width:100%;background:var(--bg)}
-/* as wide as Pro's other tabs (560, text 528), and the scrollbar at the edge of the window like there. Phones: as in Yoodle */
+/* as wide as Pro's other tabs (560, text 528), and the scrollbar at the edge of the window like there. In line with the logo */
 #view-main>.app-view{width:100%}
-#view-main .myjobs-inner{padding-left:max(20px,calc((100% - 528px)/2));padding-right:max(20px,calc((100% - 528px)/2))}
+#view-main .myjobs-inner{padding-left:max(16px,calc((100% - 528px)/2));padding-right:max(16px,calc((100% - 528px)/2))}
 #view-main>.top-bar,#view-main>.bottom-nav,#view-main>.fab{display:none!important}
 body>.toast{z-index:3000}`;
   document.head.appendChild(s);
