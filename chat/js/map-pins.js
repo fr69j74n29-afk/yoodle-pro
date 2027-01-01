@@ -117,7 +117,7 @@ function renderMapPins(){
   const _helperAt=new Set([...publicHelpers,...(myHelperPin?[myHelperPin]:[])].map(h=>h.id));
   (allPros||[]).forEach(p=>{
     const _match=psMatch(p);
-    if(!_match&&!p.always_on_map&&!window.pfAllPros)return;
+    if(!_match&&!p.always_on_map)return;
     const t=proTrade((p.trades||[])[0]);
     const[fLat,fLng]=[p.lat,p.lng]; // business address is public (Yoodle Pro Terms): exact pin, no offset
     const ver=p.licence_verified_at?`<span style="position:absolute;right:-5px;bottom:-5px;width:17px;height:17px;border-radius:50%;background:#1F8E5A;color:#fff;font-size:10px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff">✓</span>`:'';

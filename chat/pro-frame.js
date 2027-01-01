@@ -1,20 +1,20 @@
-// Yoodle's Map, Activity and chats inside Yoodle Pro (31 Dec 2026). Roman: they mirror the ones in Yoodle.
+// Yoodle's Activity, chats and Pro card inside Yoodle Pro (31 Dec 2026). Roman: they mirror the ones in Yoodle.
+// The map is NOT Yoodle's: Pro has its own, in index.html, with pros only and the orange glow (Roman, 1 Jan 2027).
 //
 // How it fits in:
 //  * /chat/ is Yoodle's own page, styles and js files, unchanged (made by build-chat.mjs). It runs in a frame under Pro's header and
 //    above Pro's menu, with the same account and login. This file replaces Yoodle's start-up (js/main.js, showApp()).
-//  * Shown here: Map and List, Activity (with Saved), Messages, Contacts and Teams. Yoodle's other screens open their Pro counterpart,
+//  * Shown here: Activity (with Saved), Messages, Contacts and Teams. Yoodle's other screens open their Pro counterpart,
 //    through parent.proChat.
-//  * Only in Pro: the map opens at the business address and always shows every pro, also my own listing while it's pending or paused;
-//    Activity shows my subcontract offers; hire posts are edited in Pro's own form; the Filter button is in Pro's header.
+//  * A pin on Pro's map opens Yoodle's Pro card here, over the map: bookmark, Share, Contact (pfPro).
+//  * Only in Pro: Activity shows my subcontract offers; hire posts are edited in Pro's own form.
 //  * The frame covers the whole window. Pro shows only the part between its header and menu, and all of it while a chat or card is open.
-//  * Left out: Yoodle's push prompts (Pro has no push yet), the dark theme (Pro has none), the helper view counter, Yoodi on the map, and
-//    saving the phone's GPS as the member's home (Pro uses the business address).
+//  * Left out: Yoodle's push prompts (Pro has no push yet), the dark theme (Pro has none), and saving the phone's GPS as the
+//    member's home (Pro uses the business address).
 // Runs last, so what's set here replaces the function of the same name in Yoodle's files. Prefix pf.
 
 const PF=window.parent.proChat;
-const PF_TAB={browse:'map',map:'map',list:'map',myjobs:'activity',messages:'messages',contacts:'messages',teams:'messages'}; // Yoodle's view → Pro's tab
-window.pfAllPros=true; // js/map-pins.js
+const PF_TAB={myjobs:'activity',messages:'messages',contacts:'messages',teams:'messages'}; // Yoodle's view → Pro's tab
 
 (function(){
   const s=document.createElement('style');
@@ -25,10 +25,7 @@ body{height:100%;padding-top:var(--pf-top,0px);padding-bottom:var(--pf-bottom,0p
 /* as wide as Pro's other tabs (560, text 528), and the scrollbar at the edge of the window like there. In line with the logo */
 #view-main>.app-view{width:100%}
 body:not(.pf-on) #view-main{visibility:hidden} /* until we know who it is */
-#app-list>div:first-child{width:100%;max-width:560px;margin:0 auto}
-#list-tab-content{padding-left:max(16px,calc((100% - 528px)/2))!important;padding-right:max(16px,calc((100% - 528px)/2))!important}
-#hs-ov .hs-pop{top:12px;right:max(12px,calc((100% - 528px)/2));max-height:calc(100% - 24px)} /* under the button in Pro's header */
-#fs-pro .fs-become{display:none!important} /* they are one */
+body.pf-bare #view-main{visibility:hidden} /* Pro's map or Profile is behind: only the card shows */
 #pf-offers:not(:empty){margin:12px 0}
 #pf-offers:not(:empty)~#my-grid .mj-none{display:none}
 #view-main .myjobs-inner{padding-left:max(16px,calc((100% - 528px)/2));padding-right:max(16px,calc((100% - 528px)/2))}
@@ -56,40 +53,20 @@ nav=function(view){ // from inside Yoodle's screens; Pro's own menu comes in thr
   if(view==='helper')return void window.open('https://yoodle.ca/','_blank','noopener'); // the helper profile is on yoodle.ca
   PF.go({profile:'profile',post:'plus',postjob:'plus'}[view]||'map');
 };
-function _pfGo(view){_pfNav(view);if(PF_TAB[view]==='map')pfMap();}
+function _pfGo(view){_pfNav(view);}
+loadJobs=async function(){}; // no job map here
 
-// ---------- map ----------
-let _pfHome='',_pfMade=false;
-function pfMap(){
-  const p=PF.pro();
-  if(!p||p.lat==null)return toast('Add your business address in Profile to see the map');
-  const km=Math.min(25,Math.max(1,+p.service_radius_km||25)),key=[p.lat,p.lng,km].join();
-  if(!_pfMade){
-    _pfMade=true;
-    try{localStorage.setItem('yoodle_map',JSON.stringify({lat:p.lat,lng:p.lng,zoom:11}));}catch(e){} // starts here, not at the last place looked at
-    initMap();
-  }
-  if(key===_pfHome){if(!mapCovered(MAP_FRESH_MS))loadJobs(true);return;}
-  _pfHome=key;locationSource='manual';userLat=+p.lat;userLng=+p.lng;RADIUS_KM=Math.round(km);
-  if(map){_mapResize();try{map.setMinZoom(null);}catch(e){}_mapSetView(userLat,userLng,kmToZoom(km,userLat));_syncRadiusToMap();updateCircleOverlay();}
-  loadJobs();
-}
-// My own listing is always on my map, also while nobody else sees it
-const _pfPros=applyPros;
-applyPros=function(res,pid){
-  _pfPros(res,pid);
-  const p=PF.pro();if(p&&p.lat!=null&&!allPros.some(x=>x.mine))allPros.push({...p,profile_id:pid,mine:true,unseen:true});
+// ---------- a pin on Pro's map ----------
+window.pfBare=function(on){document.body.classList.toggle('pf-bare',on);};
+window.pfPro=async function(id,share){
+  await pfReady;if(!me)return;
+  await openOtherProfile(id,'pro');
+  if(share&&window._opShare?.id===id)shareOtherHelperPage();
 };
-const _pfGrid=psRenderGrid;
-psRenderGrid=function(){const all=allPros;allPros=all.filter(p=>!p.unseen);try{_pfGrid();}finally{allPros=all;}}; // "approved pros near you"
-const _pfProfile=openOtherProfile;
-openOtherProfile=function(id,mode){
-  if(mode==='pro'&&allPros.some(p=>p.unseen&&p.profile_id===id)){closeCards();return PF.go('profile');} // there's no public card of it
-  return _pfProfile(id,mode);
-};
-// The Filter button is in Pro's header
-function pfFilter(){const b=document.getElementById('hs-btn');PF.filter({label:document.getElementById('hs-label').textContent,on:b.classList.contains('on')});}
-new MutationObserver(pfFilter).observe(document.getElementById('hs-btn'),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class']});
+const _pfSaved=_svDraw;_svDraw=function(){_pfSaved();PF.saved([...SV.ids]);}; // the bookmarks on Pro's pins
+function pfHome(){const p=PF.pro();if(p&&p.lat!=null){userLat=+p.lat;userLng=+p.lng;}} // distances count from the business address
+const _pfEmpty=emptyState;
+emptyState=function(i,t,x){return _pfEmpty(i,t,/browse the map/.test(x||'')?'Tap + to post a job or offer your work. Requests from homeowners show up here.':x);};
 
 // ---------- Activity ----------
 document.getElementById('my-grid').insertAdjacentHTML('beforebegin','<div id="pf-offers"></div>');
@@ -143,8 +120,6 @@ window.pfSize=function(o){for(const k in o)document.documentElement.style.setPro
 let _pfView=null;
 window.pfShow=function(view){_pfView=view;if(document.body.classList.contains('pf-on'))_pfGo(view);};
 window.pfActivity=function(){tabDirty('myjobs');if(document.getElementById('app-myjobs').classList.contains('active'))loadMyJobs();}; // a post or offer was saved
-window.pfListing=function(){_ownCache=null;_mapCover=null;if(_pfMade&&document.getElementById('app-map').classList.contains('active'))pfMap();}; // my Pro listing changed
-window.pfFilterTap=function(clear){clear?fsClear():hsToggle();};
 // A chat from Activity or Help: a row of get_conversations
 window.pfOpen=async function(c){
   await pfReady;if(!me)return;
@@ -168,8 +143,9 @@ window.pfStop=async function(){
   loadVerifiedIds();
   ncInit();cpInit(); // contacts, private chats, groups, teams, photos: what's switched on for this member
   if(window.yoodiCheckOnline)yoodiCheckOnline();
+  pfHome();
   subscribeToMessages();
-  loadReadyIds();ysInit(); // ⚡ on pins, the Filter's categories
+  loadReadyIds();ysInit(); // ⚡ on profiles, the categories
   loadNotifications();loadViewStats(); // the bell and the shield
   document.body.classList.add('pf-on');
   _pfReadyGo();

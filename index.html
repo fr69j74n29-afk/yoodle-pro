@@ -25,6 +25,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@5.24.0/dist/maplibre-gl.js"></script>
 <style>
   :root{
     --bg:#F5F7F9; --surface:#FFFFFF; --ink:#0F2A3D; --ink2:#4A5F6E; --muted:#7A8B97;
@@ -193,12 +195,36 @@
   #settings .st-top b{font-size:18px}
   #settings .st-body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + env(safe-area-inset-bottom));max-width:560px;width:100%;margin:0 auto}
   /* ===== map tab (10 Oct 2026) ===== */
+  #v-map{position:fixed;left:0;right:0;top:var(--hdr-h,54px);bottom:calc(64px + env(safe-area-inset-bottom));padding:0;z-index:1}
+  #pmap{position:absolute;inset:0;background:#E9EEF1}
+  .map-chip{position:absolute;top:12px;left:12px;z-index:3;background:#fff;border:1px solid var(--border);border-radius:12px;padding:8px 12px;font-weight:800;font-size:14px;box-shadow:0 2px 10px rgba(15,42,61,.12);max-width:calc(100% - 24px)}
+  .map-chip .s{display:block;font-weight:600;font-size:12.5px;color:var(--ink2)}
+  .map-chip .o{display:block;color:var(--accent-d,#C4560B)}   /* opportunity line (30 Oct 2026) */
   /* fixed centre circle like yoodle.ca (31 Oct 2026): 44% of the map's shorter side, km follows zoom (1–25) */
+  .map-ring{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed rgba(234,106,18,.75);background:rgba(234,106,18,.05);border-radius:50%;pointer-events:none;z-index:1}
+  .map-home{position:absolute;right:12px;bottom:12px;z-index:3;width:44px;height:44px;border-radius:50%;background:#fff;border:1px solid var(--border);box-shadow:0 2px 10px rgba(15,42,61,.15);display:grid;place-items:center;cursor:pointer;color:var(--ink);padding:0}
+  .map-home svg{width:22px;height:22px}
+  .map-msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--ink2);z-index:2}
+  .ppin{width:38px;height:38px;border-radius:50%;background:var(--accent);border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);display:grid;place-items:center;font-size:18px;cursor:pointer;position:absolute}   /* absolute, not relative: MapLibre places markers with top/left 0 + transform; relative put pins in normal flow so each one sat lower by the pins before it (fixed 31 Oct 2026) */
+  .ppin .v{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:var(--ok);color:#fff;font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid #fff}
+  .ppin.me{width:46px;height:46px;background:#000;border-color:var(--accent);font-size:21px}
+  .ppin.me .you{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
+  .ppin.dim{opacity:.55}
+  .pcardm{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(15,42,61,.22);padding:14px 16px}
+  .pcardm .x{position:absolute;top:8px;right:10px}
+  .pcardm .nm{font-weight:800;font-size:17px;padding-right:28px}
+  .pcardm .bz{color:var(--ink2);font-size:14px}
+  .pcardm .tr{margin-top:8px;font-weight:700;font-size:14.5px}
+  .pcardm .ar{color:var(--muted);font-size:13.5px;margin-top:4px}
+  .pcardm .ds{margin-top:8px;font-size:14px;line-height:1.45;color:var(--ink2);white-space:pre-line;word-break:break-word;max-height:7.3em;overflow-y:auto}
+  .ppin .sv{position:absolute;left:-7px;top:-7px;width:18px;height:18px;border-radius:50%;background:#fff;color:#1F3D2B;box-shadow:0 1px 4px rgba(0,0,0,.35);display:grid;place-items:center}
+  .ppin .sv svg{width:10px;height:10px}
   .maplibregl-ctrl-attrib{font-size:11px}
   .pill.none{background:#EEF1F3;color:var(--ink2)}
   /* ===== ID verification (Stripe Identity) — same flow + price as yoodle.ca (Oct 2026) ===== */
   :root{--idv:#2563EB;--idv-soft:#EAF1FD;--idv-line:#BFD3F6}
   .pill.idv{background:var(--idv-soft);color:var(--idv);border:1px solid var(--idv-line)}
+  .ppin .iv{position:absolute;left:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:var(--idv);color:#fff;font-size:10px;font-weight:900;display:grid;place-items:center;border:2px solid #fff}
   .idvbox{display:flex;gap:12px;align-items:flex-start}
   .idvbox .ic{width:42px;height:42px;border-radius:12px;background:var(--idv);display:grid;place-items:center;font-size:20px;flex:0 0 auto}
   .idvbox .t{font-weight:800;font-size:16px}
@@ -249,12 +275,6 @@
   .hdr-help{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:7px 12px;font:inherit;font-weight:800;font-size:14px;cursor:pointer}
   .hdr-help svg{width:18px;height:18px}
   .hdr-help:active{transform:scale(.96)}
-  .hdr-r{gap:8px}
-  #hdr-filter{max-width:170px;white-space:nowrap}
-  #hdr-filter.on{background:var(--accent);border-color:var(--accent)}
-  #hdr-filter-t{overflow:hidden;text-overflow:ellipsis}
-  #hdr-filter-x{margin:-10px -12px -10px -4px;padding:10px 12px}
-  @media(max-width:379px){#hdr-help .ht{display:none}} /* room for Filter: Help keeps its icon */
   /* centre + in bottom nav (same as yoodle.ca, 31 Oct 2026) */
   .bnav button.nav-plus{justify-content:center}
   .bnav .nav-plus .pc{width:46px;height:46px;border-radius:50%;background:var(--accent);display:grid;place-items:center;margin:-10px 0 -2px;box-shadow:0 2px 8px rgba(234,106,18,.35)}
@@ -339,8 +359,7 @@
       <span class="pro-tag">Pros</span>
     </a>
     <div class="hdr-r">
-      <button class="hdr-help hidden" id="hdr-filter" type="button" aria-label="Filter the map"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg><span id="hdr-filter-t">Filter</span><span id="hdr-filter-x" class="hidden" role="button" aria-label="Clear filter">✕</span></button>
-      <button class="hdr-help hidden" id="hdr-help" type="button" aria-label="Contact the Yoodle team" title="Contact the Yoodle team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg><span class="ht">Help</span></button>
+      <button class="hdr-help hidden" id="hdr-help" type="button" aria-label="Contact the Yoodle team" title="Contact the Yoodle team"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>Help</button>
       <button class="linkbtn" id="hdr-btn" type="button">Sign in</button>
     </div>
   </div>
@@ -546,8 +565,17 @@
       <button class="btn btn-ghost hidden" id="btn-cancel-edit" type="button">Cancel</button>
     </div>
 
-    <!-- MAP, ACTIVITY, MESSAGES: Yoodle's own, in #chat-frame -->
-    <div id="v-map" class="page hidden"><p class="muted">Loading…</p></div>
+    <!-- MAP: me + other pros (10 Oct 2026) -->
+    <div id="v-map" class="hidden">
+      <div id="pmap"></div>
+      <div class="map-ring hidden" id="map-ring"></div>
+      <div class="map-chip hidden" id="map-chip"></div>
+      <button type="button" class="map-home hidden" id="map-home" aria-label="Back to my area" title="Back to my area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
+      <div class="map-msg hidden" id="map-msg"></div>
+      <div class="pcardm hidden" id="pcardm"></div>
+    </div>
+
+    <!-- ACTIVITY, MESSAGES: Yoodle's own, in #chat-frame -->
     <div id="v-activity" class="page hidden"><p class="muted">Loading…</p></div>
     <div id="v-messages" class="page hidden"><p class="muted">Loading…</p></div>
 
@@ -1031,9 +1059,9 @@ async function signOut(){ await sb.auth.signOut({scope:'local'}); } // this devi
 function showLanding(){
   $('app').classList.add('hidden'); $('landing').classList.remove('hidden');
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
-  $('hdr-help').classList.add('hidden'); $('hdr-filter').classList.add('hidden'); $('help-sheet').classList.remove('open');
+  $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _homeAt = null; savedIds = new Set(); myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1423,12 +1451,214 @@ $('btn-save').onclick = async () => {
   if (e2) return fail(/words/i.test(e2.message) ? 'Your profile contains words that aren’t allowed on Yoodle.' : 'Couldn’t save your profile. Please try again.');
 
   const first = !myPro;
-  currentTab = 'profile';
+  currentTab = 'profile'; _prosAt = 0;
   await startApp();   // reload everything → profile tab
   toast(first ? 'You’re live on the Yoodle map! 🎉' : 'Saved ✓');
 };
 
+/* ---------- map: me + other pros (10 Oct 2026) ---------- */
+// MapLibre + OpenFreeMap, same libraries as yoodle.ca. Shows pros only (pending + approved readable by RLS).
+const MAP_STYLE = 'https://tiles.openfreemap.org/styles/positron';
+const OSM_RASTER = { version: 8, sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } }, layers: [{ id: 'osm', type: 'raster', source: 'osm' }] };
+let pmap = null, pmapReady = false, proMarkers = [], proRows = [], _prosAt = 0;
+let savedIds = new Set();   // pros I saved: a bookmark on their pin. The same list as in Yoodle, from /chat/
+const SAVED_MARK = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M6 3.500h12v17l-6-4.500-6 4.500z"/></svg>';
+let oppData = null;   // "sea of opportunity" shading: get_pro_opportunity_glow (30 Oct 2026)
+
 function _hdrH(){ document.documentElement.style.setProperty('--hdr-h', document.querySelector('header.top').offsetHeight + 'px'); }
+window.addEventListener('resize', _hdrH);
+
+// same ~80 m privacy offset idea as yoodle.ca, but stable per person (no jumping on reload)
+function fuzz(id, lat, lng){
+  let h = 0; for (const ch of String(id)) h = (h * 31 + ch.charCodeAt(0)) | 0;
+  const a = (Math.abs(h) % 360) * Math.PI / 180, d = 0.0006 + (Math.abs(h >> 8) % 300) / 1e6;  // ~65–100 m
+  return [lat + d * Math.sin(a), lng + d * Math.cos(a) / Math.cos(lat * Math.PI / 180)];
+}
+function kmBetween(a, b, c, d){ const R = 6371, r = x => x * Math.PI / 180, dl = r(c - a), dn = r(d - b);
+  const h = Math.sin(dl/2)**2 + Math.cos(r(a)) * Math.cos(r(c)) * Math.sin(dn/2)**2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function circle(lat, lng, km){ const pts = [];
+  for (let i = 0; i <= 64; i++) { const t = i / 64 * 2 * Math.PI;
+    pts.push([lng + (km / (111.32 * Math.cos(lat * Math.PI / 180))) * Math.cos(t), lat + (km / 110.574) * Math.sin(t)]); }
+  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [pts] } }; }
+function areaLabel(addr){ const parts = String(addr || '').split(',').map(x => x.trim()).filter(x => x && !/^\d/.test(x) && x !== 'Canada');
+  return parts.slice(-3).join(', '); }   // never the street number
+
+function mapMsg(t){ $('map-msg').textContent = t || ''; $('map-msg').classList.toggle('hidden', !t); }
+
+function openMap(){
+  _hdrH();
+  if (!window.maplibregl) { mapMsg('The map couldn’t load. Check your connection and try again.'); return; }
+  const lat = myPro && myPro.lat, lng = myPro && myPro.lng;
+  if (lat == null || lng == null) { mapMsg('Add your work area in Profile to see pros near you.'); return; }
+  mapMsg('');
+  if (!pmap) {
+    try {
+      pmap = new maplibregl.Map({ container: 'pmap', style: MAP_STYLE, center: [lng, lat], zoom: 10.5,
+        attributionControl: false, dragRotate: false, pitchWithRotate: false, touchPitch: false });
+    } catch (e) { mapMsg('The map can’t load on this browser.'); pmap = null; return; }
+    pmap.touchZoomRotate.disableRotation();
+    pmap.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
+    // credit like yoodle.ca: OpenFreeMap, bottom-left, starts minimized as the small "i" (tap to expand)
+    pmap.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a>' }), 'bottom-left');
+    const collapseAttrib = () => { try { document.querySelectorAll('#pmap .maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(el => el.classList.remove('maplibregl-compact-show')); } catch (_) {} };
+    pmap.once('idle', collapseAttrib);
+    let styled = false;
+    pmap.on('style.load', () => { styled = true; pmapReady = true; drawOpp(); setTimeout(collapseAttrib, 300); });
+    setTimeout(() => { if (!styled && pmap) pmap.setStyle(OSM_RASTER); }, 8000);   // fallback like yoodle.ca
+    pmap.on('click', e => { if (!e.originalEvent.target.closest('.ppin')) $('pcardm').classList.add('hidden'); });
+    pmap.on('move', updateRing);
+    pmap.on('resize', () => { setZoomLimits(); updateRing(); });
+    pmap.on('moveend', () => { updateRing(); updateChip(); clearTimeout(_prosMoveT); _prosMoveT = setTimeout(maybeReloadPros, 600); });
+  } else {
+    pmap.resize();
+  }
+  const home = myPro.lat + ',' + myPro.lng;
+  if (home !== _homeAt) { _homeAt = home; goHome(); }   // first open, or business address changed
+  else { setZoomLimits(); updateRing(); }
+  $('map-ring').classList.remove('hidden'); $('map-home').classList.remove('hidden');
+  if (Date.now() - _prosAt > 60000 || !proRows.length) loadMapPros(); else { drawOpp(); renderProPins(); }
+}
+
+// ── Centre circle (Roman, 31 Oct 2026: "same as yoodle.ca") ──
+// Fixed on screen, 44% of the map's shorter side (yoodle.ca getPixelRadius). Its size in km follows the zoom,
+// kept between 1 and 25 km by the zoom limits (yoodle.ca _syncRadiusToMap / updateZoomLimits). Pins and the
+// "N other pros within X km" count follow the map centre; the travel radius is no longer drawn (it stays in Profile).
+let _homeAt = null, _prosMoveT = null, _prosLoadedAt = null;
+const pxRadius = () => { const el = $('pmap'); return 0.44 * Math.min(el.clientWidth, el.clientHeight); };
+function circleKm(){
+  if (!pmap) return 10;
+  const el = $('pmap'), r = pxRadius(), c = pmap.getCenter(), e = pmap.unproject([el.clientWidth / 2, el.clientHeight / 2 - r]);
+  return kmBetween(c.lat, c.lng, e.lat, e.lng);
+}
+const ringKm = () => Math.min(25, Math.max(1, Math.round(circleKm())));
+function kmToZoom(km, lat){ const mpp = km * 1000 / pxRadius(); return Math.log2(40075016.686 * Math.cos(lat * Math.PI / 180) / (512 * mpp)); }
+function setZoomLimits(){
+  if (!pmap || pxRadius() < 50) return;
+  const lat = pmap.getCenter().lat;
+  try { pmap.setMinZoom(Math.max(0, kmToZoom(25, lat))); pmap.setMaxZoom(Math.min(18, kmToZoom(1, lat) + 2)); } catch (_) {}
+}
+function updateRing(){
+  if (!pmap) return;
+  const r = pxRadius(), el = $('map-ring');
+  el.style.width = el.style.height = (2 * r) + 'px';
+  try { const over = pmap.getZoom() - kmToZoom(1, pmap.getCenter().lat); el.style.opacity = over > 0 ? String(Math.max(0, 1 - over)) : '1'; } catch (_) {}
+}
+function goHome(){
+  if (!pmap || !myPro || myPro.lat == null) return;
+  pmap.setMaxBounds(null); pmap.setMinZoom(null);
+  const km = Math.min(25, Math.max(1, myPro.service_radius_km || 25));
+  pmap.jumpTo({ center: [myPro.lng, myPro.lat], zoom: kmToZoom(km, myPro.lat) });
+  setZoomLimits(); updateRing();
+}
+$('map-home').onclick = () => { if (!pmap || !myPro) return;
+  const km = Math.min(25, Math.max(1, myPro.service_radius_km || 25));
+  pmap.easeTo({ center: [myPro.lng, myPro.lat], zoom: kmToZoom(km, myPro.lat), duration: 500 }); };
+function maybeReloadPros(){
+  if (!pmap || !_prosLoadedAt) return;
+  const c = pmap.getCenter(), km = circleKm();
+  // reload when the circle reaches past what was loaded (centre moved or zoomed out)
+  if (kmBetween(c.lat, c.lng, _prosLoadedAt.lat, _prosLoadedAt.lng) + km > _prosLoadedAt.r * 0.9) loadMapPros();
+}
+
+// ── Sea of opportunity (Roman, 30 Oct 2026) ──
+// Soft orange glow where Yoodle neighbours live and where jobs were posted in the last 90 days.
+// Glow = ALL members with a saved area (Roman, 30 Oct: "every member to glow") + jobs from the last 90 days, grouped by the database into
+// ~2 km cells (never exact homes; a cell with 1 member isn't shown), weight only, around the pro's own location.
+// The glow fades out past neighbourhood zoom, so it can't be read street by street.
+// Total = ALL members within the pro's travel radius (on the map or not), count only, rounded down to 10s
+// (Roman, 30 Oct: "show total members … just don't want to disclose their location"). Under 20 → no number.
+async function loadOpp(km){
+  const { data, error } = await sb.rpc('get_pro_opportunity_glow', { p_radius_km: Math.min(150, Math.max(30, km * 3)) });
+  oppData = error ? null : data;
+  drawOpp(); renderProPins();
+}
+function drawOpp(){
+  if (!pmap || !pmapReady || !oppData) return;
+  const data = { type: 'FeatureCollection', features: (oppData.cells || []).map(c => ({ type: 'Feature',
+    properties: { w: Number(c.w) || 0 }, geometry: { type: 'Point', coordinates: [Number(c.lng), Number(c.lat)] } })) };
+  if (pmap.getSource('opp')) { pmap.getSource('opp').setData(data); return; }
+  pmap.addSource('opp', { type: 'geojson', data });
+  pmap.addLayer({ id: 'opp-heat', type: 'heatmap', source: 'opp', paint: {
+    'heatmap-weight': ['interpolate', ['linear'], ['get', 'w'], 0, 0, 2, 0.6, 10, 0.9, 30, 1],
+    'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 7, 1.4, 10, 2, 13, 2.6],
+    'heatmap-radius': ['interpolate', ['exponential', 2], ['zoom'], 7, 16, 9, 30, 11, 60, 14, 200],
+    'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'],
+      0, 'rgba(234,106,18,0)', 0.12, 'rgba(253,186,116,0.35)', 0.4, 'rgba(249,140,60,0.55)', 0.75, 'rgba(234,106,18,0.7)', 1, 'rgba(196,86,11,0.82)'],
+    'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 11.5, 0.85, 13, 0] } });
+}
+
+async function loadMapPros(){
+  _prosAt = Date.now();
+  if (!myPro || myPro.lat == null || myPro.lng == null) return;
+  const km = myPro.service_radius_km || 25;
+  loadOpp(km);   // runs alongside the pros call
+  // Other pros: nearby approved + visible + unexpired only, filtered in the database — same function as yoodle.ca
+  // (get_pros_near, 26 Oct 2026). The table itself is no longer readable for other pros' rows.
+  // Loaded around the map centre with room past the circle (31 Oct 2026); maybeReloadPros() refetches after panning/zooming out.
+  const c = pmap ? pmap.getCenter() : { lat: myPro.lat, lng: myPro.lng };
+  const r = Math.min(75, Math.max(30, Math.ceil(circleKm() * 2)));
+  _prosLoadedAt = { lat: c.lat, lng: c.lng, r };
+  const { data: pros, error } = await sb.rpc('get_pros_near', { user_lat: c.lat, user_lng: c.lng, radius_km: r, lim: 300 });
+  if (error) { mapMsg('Couldn’t load pros. Please try again.'); return; }
+  const others = (pros || [])
+    .filter(p => p.profile_id !== me.id && !(p.is_tester && !myProfile.is_tester))   // testers only see testers
+    .map(p => ({ ...p, pr: { id: p.profile_id, name: p.name, is_tester: p.is_tester } }));
+  // always show myself (own row from startApp, even pending / paused)
+  const mine = { ...myPro, pr: { id: me.id, name: myProfile.name, is_tester: myProfile.is_tester } };
+  proRows = [...others, mine];
+  renderProPins();
+}
+
+function renderProPins(){
+  if (!pmap) return;
+  proMarkers.forEach(m => m.remove()); proMarkers = [];
+  
+  // others first, me last so my pin sits on top
+  const rows = [...proRows].sort((a, b) => (a.profile_id === me.id) - (b.profile_id === me.id));
+  rows.forEach(r => {
+    const mine = r.profile_id === me.id;
+    const [la, ln] = [r.lat, r.lng];   // business addresses are public — exact pins
+    const t = TRADES.find(x => x.key === (r.trades || [])[0]);
+    const el = document.createElement('div');
+    const paused = mine && !r.visible;
+    el.className = 'ppin' + (mine ? ' me' : '') + (paused ? ' dim' : '');
+    el.innerHTML = esc(t ? t.emoji : '🔧') + (r.licence_verified_at ? '<span class="v">✓</span>' : '') + (idvIds.has(r.profile_id) ? '<span class="iv" title="ID checked by Stripe">✓</span>' : '') + (savedIds.has(r.profile_id) ? `<span class="sv" title="Saved">${SAVED_MARK}</span>` : '') + (mine ? '<span class="you">You</span>' : '');
+    el.onclick = ev => { ev.stopPropagation(); if (mine) showProCard(r, mine); else { $('pcardm').classList.add('hidden'); chatFrame(w => w.pfPro(r.profile_id)); } };
+    proMarkers.push(new maplibregl.Marker({ element: el }).setLngLat([ln, la]).addTo(pmap));
+  });
+  updateChip();
+}
+// chip counts what's inside the centre circle (like yoodle.ca); members line stays "your area" (travel radius, server-side)
+function updateChip(){
+  if (!pmap || !myPro) return;
+  const c = pmap.getCenter(), km = ringKm();
+  const nearby = proRows.filter(r => r.profile_id !== me.id && r.lat != null && kmBetween(c.lat, c.lng, r.lat, r.lng) <= km).length;
+  const mem = oppData && Number(oppData.members) > 0 ? Number(oppData.members) : 0;
+  const opp = !oppData ? '' : mem ? `<span class="o">${mem.toLocaleString()}+ Yoodle members in your area</span>`
+    : (oppData.cells || []).length ? '<span class="o">Yoodle members in your area</span>' : '';
+  $('map-chip').innerHTML = `${opp}${nearby} other pro${nearby === 1 ? '' : 's'} within ${km} km<span class="s">Inside the circle · drag or zoom the map</span>`;
+  $('map-chip').classList.remove('hidden');
+}
+
+// My own pin. Another pro's pin opens Yoodle's Pro card, with its bookmark, Share and Contact buttons (chat/pro-frame.js pfPro)
+function showProCard(r, mine){
+  const pr = r.pr || {}, verified = !!r.licence_verified_at;
+  const trades = (r.trades || []).map(tradeLabel).join(' · ');
+  // licence pill: verified → ✓; not verified → only for trades that need a licence (pro_trades.licence_required). ID pill always (Roman, 25 Oct)
+  const lic = verified ? '<span class="pill ver">✓ Verified licence</span>' : needsLicence(r.trades) ? '<span class="pill none">Licence not verified</span>' : '';
+  const idv = idvIds.has(r.profile_id) ? '<span class="pill idv">✓ ID verified</span>' : '<span class="pill none">ID not verified</span>';
+  const badge = [lic, idv].filter(Boolean).join(' ');
+  const paused = mine && !r.visible;
+  $('pcardm').innerHTML = `<button class="x" type="button" aria-label="Close" onclick="$('pcardm').classList.add('hidden')">×</button>
+    <div class="nm">${esc(mine ? 'You — ' + (pr.name || '') : (pr.name || 'Pro'))}</div>
+    ${r.business_name ? `<div class="bz">${esc(r.business_name)}</div>` : ''}
+    <div class="tr">${esc(trades)}</div>
+    <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px">${badge}${paused ? '<span class="pill pend">Listing paused</span>' : ''}</div>
+    ${r.bio ? `<div class="ds">${esc(r.bio)}</div>` : ''}
+    <div class="ar">📍 ${esc(r.address || 'Address not set')}</div>
+    ${mine ? '<div class="gap"></div><button class="btn btn-ghost" type="button" onclick="goTab(\'profile\')">Edit my Pro profile</button>' + (r.status === 'approved' && r.visible ? '<button class="btn btn-ghost" type="button" style="margin-top:8px" onclick="chatFrame(w => w.pfPro(me.id, true))">Share my Pro listing</button>' : '') : ''}`;
+  $('pcardm').classList.remove('hidden');
+}
 
 /* ---------- tabs ---------- */
 let currentTab = null;
@@ -1436,7 +1666,8 @@ function goTab(t){
   currentTab = t;
   chatFrameShow(t);
   document.querySelectorAll('#bnav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  if (FRAME_VIEW[t]) show('v-' + t);
+  if (t === 'map') { show('v-map'); openMap(); }
+  else if (FRAME_VIEW[t]) show('v-' + t);
   else openSetup(true);   // profile = same form as sign-up + account tools
 }
 document.querySelectorAll('#bnav button[data-tab]').forEach(b => b.onclick = () => { goTab(b.dataset.tab); });
@@ -2037,10 +2268,11 @@ $('po-go').onclick = async () => {
     : `🎉 Posted! Live on the Yoodle map until ${until}.`);
   postEdit = null; refreshActivity();
 };
-/* ---------- Map, Activity and Messages: Yoodle's own, in a frame (31 Dec 2026) ----------
+/* ---------- Activity, Messages and the Pro card: Yoodle's own, in a frame (31 Dec 2026) ----------
    /chat/ holds Yoodle's screens and files, copied, so these tabs stay the same as in Yoodle. /chat/pro-frame.js is the other side of
-   this. Same account and login. One frame for the three tabs; openChat() opens a chat in it from Help. */
-const FRAME_VIEW = { map: 'browse', activity: 'myjobs', messages: 'messages' };   // Pro's tab → Yoodle's view
+   this. Same account and login. One frame for both tabs; openChat() opens a chat in it from Help.
+   Pro's map is its own: pros only, with the orange glow (Roman, 1 Jan 2027). A pin opens Yoodle's Pro card over it. */
+const FRAME_VIEW = { activity: 'myjobs', messages: 'messages' };   // Pro's tab → Yoodle's view
 let _cf = null, _cfUnread = false, _cfWait = [];   // the frame; has it reported the unread dot; what to do once it's loaded
 function chatDot(on){ const b = $('msg-badge'); b.textContent = ''; b.classList.add('dot'); b.classList.toggle('hidden', !on); }
 function chatFrameSize(){
@@ -2055,13 +2287,14 @@ function chatFrameStart(){
   const f = _cf = document.createElement('iframe');
   f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/'; f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
+  _cfWait.unshift(w => w.pfBare(!FRAME_VIEW[currentTab]));
   document.body.appendChild(f);
 }
 function chatFrame(go){ chatFrameStart(); if (!_cf) return; const w = _cf.contentWindow; if (w && w.pfOpen) go(w); else _cfWait.push(go); }
 function chatFrameShow(t, inside){   // inside: the frame went there itself
   const v = FRAME_VIEW[t];
-  $('hdr-filter').classList.toggle('hidden', t !== 'map');
   if (_cf) _cf.classList.toggle('on', !!v);
+  if (_cf) chatFrame(w => w.pfBare(!v));
   if (v) { chatFrameSize(); if (!inside) chatFrame(w => w.pfShow(v)); }
 }
 function chatFrameStop(){   // signed out: this account's kept chats go too
@@ -2072,7 +2305,6 @@ function chatFrameStop(){   // signed out: this account's kept chats go too
 }
 function openChat(c){ if (c) chatFrame(w => w.pfOpen(c)); }
 window.addEventListener('resize', () => { if (_cf) chatFrameSize(); });
-$('hdr-filter').onclick = e => chatFrame(w => w.pfFilterTap(!!e.target.closest('#hdr-filter-x')));
 window.proChat = {   // called by /chat/pro-frame.js
   unread(on){ _cfUnread = true; chatDot(on); },
   cover(on){ if (_cf) { chatFrameSize(); _cf.classList.toggle('cover', on); } },
@@ -2082,7 +2314,7 @@ window.proChat = {   // called by /chat/pro-frame.js
     document.querySelectorAll('#bnav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   },
   pro(){ return myPro; },
-  filter(f){ $('hdr-filter-t').textContent = f.label; $('hdr-filter').classList.toggle('on', f.on); $('hdr-filter-x').classList.toggle('hidden', !f.on); },
+  saved(ids){ savedIds = new Set(ids); if (pmap && proRows.length) renderProPins(); },
   async offers(){ await loadOffers(); return myOffers.map(offerCard); },
   offerEdit(id){ const o = myOffers.find(x => x.id === id); if (o) openOffer(o); },
   async offerCancel(id){ const { error } = await sb.rpc('cancel_my_subcontract_offer', { p_id: id }); if (!error) subAt = 0; return !error; },
@@ -2134,7 +2366,7 @@ $('btn-pause').onclick = async () => {
   if (error) return toast('Couldn’t update your listing. Please try again.');
   myPro.visible = resume;
   if (resume && (!myPro.expires_at || new Date(myPro.expires_at) <= new Date())) myPro.expires_at = new Date(Date.now() + PRO_DAYS * 864e5).toISOString();
-  if (_cf) chatFrame(w => w.pfListing()); renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
+  _prosAt = 0; renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
 };
 
 /* ---------- settings (gear in header, same items as yoodle.ca Settings) ---------- */
@@ -2208,7 +2440,7 @@ $('del-go').onclick = async () => {
     b.disabled = false;
     if (error) return setMsg('msg-del', _planMsg(error) || 'Couldn\u2019t delete your Pro profile. Please try again.', 'err');
     $('del-sheet').classList.remove('open'); closeSettings();
-    myPro = null; myCred = null; chatFrameStop(); currentTab = null;
+    myPro = null; myCred = null; proRows = []; _prosAt = 0; chatFrameStop(); currentTab = null;
     setNav(false); openSetup(false);
     toast('Your Pro profile was deleted. Your Yoodle account is unchanged.');
     return;
@@ -2258,6 +2490,7 @@ async function loadIdvIds(){
     const changed = s.size !== idvIds.size || [...s].some(id => !idvIds.has(id));
     idvIds = s;
     if (!changed) return;
+    if (pmap && proRows.length) renderProPins();
     if (myPro && !$('pf-head').classList.contains('hidden')) renderProfileHead();
   } catch(_) {}
 }
