@@ -1359,7 +1359,7 @@ function bizLock(on){
 function bizKeep(){ $('f-biz').value = myPro.business_name; bizLock(true); setMsg('msg-save', ''); }
 $('biz-change').onclick = () => {
   const c = $('biz-confirm'); c.classList.remove('hidden');
-  c.innerHTML = `<b>Changing your business name also changes:</b><ul><li><b>Your web page address.</b> Your old links will forward to the new page.</li><li><b>Our posts about you.</b> The ones already out keep the old name.</li><li><b>Google.</b> It can take weeks to find your new page.</li>${myPro.licence_verified_at ? '<li><b>Your Verified licence badge.</b> It comes off until we check your licence again.</li>' : ''}</ul>
+  c.innerHTML = `<b>Changing your business name also changes:</b><ul><li><b>Your web page address.</b> Your old links will forward to the new page.</li><li><b>Our posts about you.</b> The ones already out keep the old name.</li><li><b>Google.</b> It can take weeks to find your new page.</li></ul>
     <div class="ad">Your page now: <b>${esc(bizAddr(myPro.business_name))}</b></div><div class="acts"><button type="button" class="y">Keep my name</button><button type="button">Change it anyway</button></div>`;
   const [keep, go] = c.querySelectorAll('.acts button'); keep.onclick = bizKeep;
   go.onclick = () => { bizLock(false); bizTyping(); $('f-biz').focus(); };
@@ -1385,7 +1385,7 @@ function openSetup(mode){
   $('setup-lead').classList.toggle('hidden', isEdit && !tradeMode);
   if (tradeMode) {
     $('setup-title').textContent = 'Change trade & licence';
-    $('setup-lead').textContent = 'Changing your trade may need a different licence. If you change your trade or licence number, we check it again before showing the Verified badge.';
+    $('setup-lead').textContent = 'Changing your trade may need a different licence. If you change your licence number, we check it again before showing the Verified badge.';
   }
   // after set-up the trade is fixed on the Profile — it changes only via Settings → Trade & licence
   $('fs-trade').classList.toggle('hidden', isEdit && !tradeMode);
