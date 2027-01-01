@@ -289,6 +289,7 @@
   .idv-price span:last-child{font-weight:700;color:var(--muted);font-size:14px}
   #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:700;font-size:15px;z-index:80;display:none;max-width:calc(100% - 32px)}
   /* ── PRO PLANS (Oct 2026) — signed-in Profile only, display only (billing not live) ── */
+  #f-partner::placeholder,#pb-code::placeholder{text-transform:none}
   #plans-card h2{margin:0 0 4px}
   #plans-card .lead{margin:0 0 12px;color:var(--ink2);font-size:15px}
   .founder{display:flex;gap:10px;align-items:center;background:#FFF3EA;border:1px solid #F6C9A6;color:var(--accent-d);border-radius:12px;padding:10px 12px;font-weight:800;font-size:14px;margin:0 0 10px}
@@ -523,7 +524,6 @@
         <h2>Plans for Pros</h2>
         <p class="lead" id="plans-lead">Paid plans are coming soon. You're on Free today.</p>
         <div id="plans-status" class="hidden"></div>
-        <div id="partner-box" class="hidden" style="margin:0 0 14px"></div>
         <div class="founder hidden" id="free-month"><span class="fz">🎁</span><span>Your first month is free, monthly or yearly. You add a card now, and we charge it after 30 days unless you cancel first.</span></div>
         <div class="founder"><span class="fz">🔥</span><span>Founder price for the first 10 Pros in each trade.</span></div>
         <div class="bill" role="tablist" aria-label="Billing period">
@@ -618,6 +618,12 @@
             <option value="10">Up to 10 km</option><option value="25" selected>Up to 25 km</option>
             <option value="50">Up to 50 km</option><option value="100">Up to 100 km</option>
           </select></div>
+        <!-- who recommended Yoodle (sales partner code): here since 1 Jan 2027 (Roman), was under Plans for Pros. First one: Profile. Second: sign-up -->
+        <div id="partner-box" class="hidden" style="margin:16px 0 0"></div>
+        <div class="hidden" id="fs-partner" style="margin:16px 0 0">
+          <label class="f" for="f-partner">Did someone recommend Yoodle to you? <span class="muted">(optional)</span></label>
+          <input class="in" id="f-partner" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter their code, e.g. MARIA25" style="text-transform:uppercase">
+        </div>
       </div>
 
       <div class="fs" id="fs-lic">
@@ -646,11 +652,6 @@
         </div>
       </div>
 
-      <div class="fs hidden" id="fs-partner">
-        <label class="f" for="f-partner">Partner code <span class="muted">(optional)</span></label>
-        <input class="in" id="f-partner" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MARIA25" style="text-transform:uppercase">
-        <p class="hint" style="margin:6px 0 0">Did someone tell you about Yoodle Pro? Enter their code here.</p>
-      </div>
       <div class="fs" id="pro-terms-box">
         <label class="chk"><input type="checkbox" id="f-proterms"><span>I agree to the <a href="/terms.html" target="_blank" rel="noopener">Yoodle Pro Terms</a>, including that my <b>business address is shown publicly</b>.</span></label>
       </div>
@@ -987,6 +988,16 @@ const PLAN_PATH = PLAN_TEST ? '/test.html' : '/';
 const _planParam = new URLSearchParams(location.search).get('plan');
 let _planReturn = ['done','cancel','portal'].includes(_planParam) ? _planParam : null;
 if (_planParam) { try { history.replaceState(null, '', location.pathname); } catch(_) {} }
+// Links in the welcome email: ?open=dashboard | plan | info (1 Jan 2027). Kept for this tab while they sign in (Google leaves the page).
+const OPEN_KEY = 'yoodle_pro_open', OPENS = { dashboard: 1, plan: 'plans-card', info: 'f-bio' };
+let _open = new URLSearchParams(location.search).get('open');
+try { if (_open) { history.replaceState(null, '', location.pathname); if (Object.hasOwn(OPENS, _open)) sessionStorage.setItem(OPEN_KEY, _open); } else _open = sessionStorage.getItem(OPEN_KEY); } catch(_) {}
+if (!Object.hasOwn(OPENS, _open || '')) _open = null;
+function handleOpen(){
+  const o = _open; _open = null; try { sessionStorage.removeItem(OPEN_KEY); } catch(_) {}
+  if (o === 'dashboard') { goTab('map'); if (!sideBar()) dashShow(true); return; }
+  goTab('profile'); setTimeout(() => { if (currentTab === 'profile') $(OPENS[o]).scrollIntoView({ behavior: 'smooth', block: o === 'info' ? 'center' : 'start' }); }, 900);
+}
 const PLAN_ERR = {
   not_signed_in: 'Please sign in again.', no_pro_profile: 'Set up your Pro profile first.',
   not_approved: 'Paid plans open once your Pro profile is approved.',
@@ -1224,7 +1235,7 @@ const tradeLabel = k => { const t = TRADES.find(x => x.key === k); return t ? t.
 /* ---------- sales partner code (27 Dec 2026) ----------
    pro.yoodle.ca/?partner=CODE is kept on this device for 60 days (Google sign-in leaves the page) and saved to the business at sign-up.
    The code stays in the address on purpose: "open in Safari / Chrome" from Facebook or Instagram then keeps it.
-   The database decides everything: use_partner_code() and get_my_pro_partner(). The sign-up field shows when codes are open or a partner link was used; the box under Plans for Pros only after a partner link or QR code. */
+   The database decides everything: use_partner_code() and get_my_pro_partner(). The sign-up field shows when codes are open or a partner link was used; the box on Profile only after a partner link or QR code. */
 const PARTNER_KEY = 'yoodle_pro_partner';
 const _cleanCode = v => String(v || '').replace(/\s/g, '').toUpperCase();
 let _partnerLink = '', _partner = null;   // code from the link; what the database knows about this business
@@ -1250,19 +1261,20 @@ async function loadPartner(){
 async function setupPartnerField(isEdit){   // sign-up form only
   const box = $('fs-partner'); box.classList.add('hidden'); $('f-partner').value = '';
   if (isEdit) return;
+  $('partner-box').classList.add('hidden');   // the Profile one: signing up again after deleting a Pro profile
   const p = await loadPartner();
   if (editing || myPro || !p || !p.can_add || !(p.open || _partnerLink)) return;
   if (!$('f-partner').value) $('f-partner').value = _partnerLink;
   box.classList.remove('hidden');
 }
-async function renderPartnerBox(){   // Profile, Plans for Pros
+async function renderPartnerBox(){   // Profile, under How far will you travel?
   const el = $('partner-box'), p = await loadPartner(); if (!el) return;
   const add = p && p.can_add && !!_partnerLink;   // only after a partner link or QR code was opened (Roman, 27 Dec)
   el.classList.toggle('hidden', !p || !(p.code || add));
   if (!p) return;
-  if (p.code) { el.innerHTML = '<p class="muted" style="margin:0;font-size:14.5px">Your Yoodle partner: <b>' + esc(p.name || '') + '</b> (' + esc(p.code) + ')</p>'; return; }
+  if (p.code) { el.innerHTML = '<p class="muted" style="margin:0;font-size:14.5px">Recommended by: <b>' + esc(p.name || '') + '</b> (' + esc(p.code) + ')</p>'; return; }
   if (!add || $('pb-code')) return;   // already there: don't wipe what they are typing
-  el.innerHTML = '<label class="f" for="pb-code">Have a partner code?</label><div class="locrow"><input class="in" id="pb-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. MARIA25" style="text-transform:uppercase;min-width:0"><button class="gpsbtn" id="pb-add" type="button">Add</button></div><div class="msg" id="pb-msg" role="status"></div>';
+  el.innerHTML = '<label class="f" for="pb-code">Did someone recommend Yoodle to you? <span class="muted">(optional)</span></label><div class="locrow"><input class="in" id="pb-code" maxlength="20" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Enter their code, e.g. MARIA25" style="text-transform:uppercase;min-width:0"><button class="gpsbtn" id="pb-add" type="button">Add</button></div><div class="msg" id="pb-msg" role="status"></div>';
   $('pb-code').value = _partnerLink;
   $('pb-add').onclick = async () => {
     const b = $('pb-add'), c = _cleanCode($('pb-code').value); if (!c) return setMsg('pb-msg', 'Enter the code first.', 'err');
@@ -1293,7 +1305,7 @@ async function startApp(){
   myPro = pp.data || null;
   myCred = pc.data || null;
   loadIdvIds();
-  if (myPro) { setNav(true); goTab((_idvReturn || _planReturn) ? 'profile' : (currentTab || 'map')); if (PREVIEW && currentTab === 'map' && !sideBar()) dashShow(true); loadConvs(); chatFrameStart(); if (_idvReturn) handleIdvReturn(); if (_planReturn) handlePlanReturn(); }
+  if (myPro) { setNav(true); goTab((_idvReturn || _planReturn) ? 'profile' : (currentTab || 'map')); if (PREVIEW && currentTab === 'map' && !sideBar()) dashShow(true); loadConvs(); chatFrameStart(); if (_idvReturn) handleIdvReturn(); if (_open && !_idvReturn && !_planReturn && !PREVIEW) handleOpen(); if (_planReturn) handlePlanReturn(); }
   else { setNav(false); openSetup(false); }
   $('hdr-btn').classList.toggle('hidden', !!myPro); $('hdr-btn').textContent = 'Sign out';
   $('hdr-help').classList.remove('hidden');   // signed in and not suspended (suspended page shows support email)
