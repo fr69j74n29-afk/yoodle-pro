@@ -235,6 +235,13 @@
   .cmp b{font-size:18px;text-align:right}
   .dl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:#2C4252} .dl:first-of-type{border-top:0}
   .dl b{font-size:20px;color:var(--ink)}
+  #mypage{position:fixed;inset:0;z-index:46;background:var(--bg);display:flex;flex-direction:column}
+  #mypage.hidden{display:none}
+  .mp-top{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#000;padding:calc(8px + env(safe-area-inset-top)) 12px 8px}
+  .mp-top button{min-height:44px} #mp-back{border:0;background:none;color:#fff;font:inherit;font-weight:800;font-size:16px;cursor:pointer;padding:0 8px;border-radius:10px}
+  .mp-note{margin:0;padding:8px 20px;font-size:14px;color:#2C4252;background:#fff;border-bottom:1px solid var(--border)}
+  .mp-body{flex:1;min-height:0;position:relative;display:grid;place-items:center;color:#2C4252}
+  .mp-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:#fff}
   .sh-link{display:flex;align-items:center;gap:10px;border:1.5px solid var(--border);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}
   .sh-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14.5px;color:#2C4252} .sh-link .smallbtn{min-height:44px;flex-shrink:0}
   .sh-note{background:#FFF3EA;border:1px solid #F6C9A6;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14.5px;line-height:1.45;color:var(--ink)} .sh-note a{font-weight:800;color:#8A3C00;display:inline-block;padding:4px 0}
@@ -416,7 +423,7 @@
     body.has-nav .dash-btn{display:none}
     body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(3,minmax(0,1fr))}
     body.has-nav .dash-h{display:flex;align-items:baseline;gap:10px}
-    body.has-nav #settings{left:var(--side)}
+    body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
   }
 </style>
@@ -749,6 +756,12 @@
 </div>
 
 <!-- ===== + menu: what to post (31 Oct 2026) ===== -->
+<!-- MY WEB PAGE, inside the app (from the dashboard) -->
+<div id="mypage" class="hidden" role="dialog" aria-modal="true" aria-label="My web page">
+  <div class="mp-top"><button id="mp-back" type="button">‹ Back to dashboard</button><button id="mp-share" type="button" class="smallbtn">Share</button></div>
+  <p class="mp-note">This is what customers see. Changes can take 10 minutes to show.</p>
+  <div class="mp-body" id="mp-body"></div>
+</div>
 <div class="scrim" id="share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
   <div class="sheet">
     <button class="x" id="share-close" type="button" aria-label="Close">×</button>
@@ -1153,7 +1166,7 @@ function showLanding(){
   $('app').classList.add('hidden'); $('landing').classList.remove('hidden');
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
-  closeSettings();
+  closeSettings(); closeMyPage();
   setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['share-sheet','plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
@@ -1811,7 +1824,7 @@ function renderDash(){
   + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3><div class="big">${n1(d && d.web, 'visit')}</div>${from ? `<p>From: ${esc(from)}</p>` : ''}
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short for Google. Write at least 60 characters (you have ${bio}).</p>` : ''}
-    <div class="acts">${page ? `<a class="smallbtn" href="https://yoodle.ca/pros/go/${esc(me.id)}" target="_blank" rel="noopener">See my page</a>` : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
+    <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
   + `<section class="dc"><h3>📱 Your profile in the Yoodle app</h3>`
   + (d && d.avg != null ? `<div class="cmp"><span>You</span>${bar(d.app, 'me')}<b>${num(d.app)}</b><span>Average pro</span>${bar(d.avg, '')}<b>${num(d.avg)}</b></div><p>Views by Yoodle members. The average is for all ${num(d.pros)} pros on Yoodle.</p>`
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
@@ -1826,8 +1839,39 @@ function renderDash(){
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
   if ($('dash-share')) $('dash-share').onclick = openShare;
+  if ($('dash-page')) $('dash-page').onclick = openMyPage;
   if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
 }
+
+// My web page inside the app, with a way back (Roman, 1 Jan 2027). The phone's Back button closes it too.
+// sandbox without allow-same-origin: the page can't reach its browser storage there, so its visit counter stops and my own look isn't
+// counted as a visit. Its buttons don't work there either: a click that leaves the page brings the page back.
+function openMyPage(){
+  let settled = false, t = 0;
+  const url = 'https://yoodle.ca/pros/go/' + me.id, box = $('mp-body'), f = document.createElement('iframe');
+  f.title = 'My web page'; f.setAttribute('sandbox', 'allow-scripts');
+  f.onload = () => { if (!f.isConnected) return;
+    if (settled) { settled = false; f.src = url; toast('This is a preview. The buttons work for customers.'); }
+    clearTimeout(t); t = setTimeout(() => { settled = true; }, 2500); };
+  box.textContent = 'Loading your page…'; f.src = url; box.appendChild(f);
+  clearTimeout(_mpT); $('mypage').classList.remove('hidden'); $('mp-back').focus({ preventScroll: true });
+  if (!(history.state && history.state.mypage)) history.pushState({ mypage: 1 }, '');
+}
+function closeMyPage(){
+  if ($('mypage').classList.contains('hidden')) return;
+  $('mypage').classList.add('hidden'); $('mp-body').textContent = ''; $('share-sheet').classList.remove('open');
+  mpUnwind();
+}
+// take our step out of the browser's history; a click inside the page may have put steps of its own on top
+let _mpT = 0;
+function mpUnwind(n = 0){
+  clearTimeout(_mpT);
+  if (n > 6 || !$('mypage').classList.contains('hidden') || !(history.state && history.state.mypage)) return;
+  history.back(); _mpT = setTimeout(() => mpUnwind(n + 1), 120);
+}
+$('mp-back').onclick = closeMyPage; $('mp-share').onclick = () => openShare();
+window.addEventListener('popstate', () => { if (!(history.state && history.state.mypage)) closeMyPage(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share-sheet').classList.contains('open')) closeMyPage(); });
 
 // Share my web page (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it. Nothing is sent by Yoodle.
 function openShare(){
@@ -2542,7 +2586,7 @@ DESK.addEventListener('change', () => chatFrameSize());
 // Computer: the toolbar stays in view next to an open chat, card or Settings. A click on it closes those first, like their X
 document.addEventListener('click', e => {
   if (!sideBar() || !e.target.closest('#bnav button, #hdr-help')) return;
-  closeSettings();
+  closeSettings(); closeMyPage();
   if (_cf && _cf.classList.contains('cover')) chatFrame(w => w.pfClose());
 }, true);
 window.proChat = {   // called by /chat/pro-frame.js
