@@ -131,6 +131,8 @@
   .px-note .px-warn{color:var(--err);font-weight:700}
   .locrow{display:flex;gap:8px}
   .locrow .in{flex:1}
+  .bizrow{display:flex;gap:8px} .bizrow .in{flex:1;min-width:0} .bizrow .in[readonly]{background:#F1F4F6} .bizrow .smallbtn{flex-shrink:0;padding:0 18px}
+  #biz-confirm ul{margin:8px 0;padding-left:20px} #biz-confirm li{margin:4px 0} #biz-confirm .ad{overflow-wrap:anywhere} #biz-confirm label{display:flex;gap:10px;align-items:flex-start;margin-top:10px;min-height:44px;font-weight:700;cursor:pointer} #biz-confirm input{width:22px;height:22px;flex-shrink:0;margin:0}
   .gpsbtn{flex:0 0 auto;border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:0 14px;font:inherit;font-weight:800;cursor:pointer;color:var(--ink)}
   .sugg{border:1px solid var(--border);border-radius:12px;margin-top:6px;overflow:hidden;background:#fff}
   .sugg button{display:block;width:100%;text-align:left;border:0;border-top:1px solid var(--border);background:#fff;padding:11px 12px;font:inherit;font-size:15px;cursor:pointer;color:var(--ink)}
@@ -433,9 +435,11 @@
     body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
     body.has-nav .dash-btn{display:none}
     body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}
-    @media(min-width:1240px){body.has-nav .dash-g:has(#dash-social){grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(min-width:1240px){   /* the social card takes a second, invisible row when its list is open, so the other two keep the same height and their buttons stay in line */
+      body.has-nav .dash-g:has(#dash-social){grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto 1fr;row-gap:0} body.has-nav #dash-social{grid-row:span 2} body.has-nav .dash-g>div.dc{margin-bottom:12px}
+    }
     @media(max-width:1239px){body.has-nav #dash-social{grid-column:1/-1}}   /* narrower: three don't fit with their buttons */
-    body.has-nav .dash-g:has(#dash-social details[open]){align-items:start}
+
     body.has-nav .dash-t{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
@@ -576,7 +580,9 @@
         <div class="field"><label class="f" for="f-name">Your name</label>
           <input class="in" id="f-name" maxlength="60" autocomplete="name" placeholder="First and last name"></div>
         <div class="field"><label class="f" for="f-biz">Business name</label>
-          <input class="in" id="f-biz" maxlength="80" autocomplete="organization" placeholder="e.g. Smith Plumbing"></div>
+          <div class="bizrow"><input class="in" id="f-biz" maxlength="80" autocomplete="organization" placeholder="e.g. Smith Plumbing"><button type="button" class="smallbtn hidden" id="biz-change">Change</button></div>
+          <p class="hint hidden" id="biz-hint" style="margin:6px 0 0">Your web page address and our posts about you use this name.</p>
+          <div class="confirm hidden" id="biz-confirm"></div></div>
         <div class="field"><label class="f" for="f-phone">Mobile phone <span class="muted">(optional)</span></label>
           <input class="in" id="f-phone" type="tel" inputmode="tel" maxlength="20" autocomplete="tel" placeholder="e.g. 416 555 0123">
           <label class="chk" style="margin-top:10px"><input type="checkbox" id="f-sms"><span>Text me when a homeowner sends a job inquiry <span class="muted">(coming soon)</span></span></label>
@@ -1341,6 +1347,33 @@ function showLocOk(){   // preview the full public address, unit included
   $('loc-ok').classList.remove('hidden');
 }
 
+// The business name is part of the web page address and of our posts, so after set-up it's locked: Change says what it does first,
+// and a new address needs a tick before it can be saved (Roman, 1 Jan 2027)
+const tradeSlug = k => { const t = TRADES.find(x => x.key === k); return { carpenter: 'framer', finish_carpenter: 'finish-carpenter' }[k] || pageSlug(t && t.label); };
+const bizAddr = n => `yoodle.ca/pros/${tradeSlug(myPro && (myPro.trades || [])[0])}/${pageSlug(n) || 'pro'}`;
+const bizMoves = () => !!(editing && myPro && myPro.business_name) && pageSlug($('f-biz').value) !== pageSlug(myPro.business_name);
+function bizLock(on){
+  $('f-biz').readOnly = on; $('biz-change').classList.toggle('hidden', !on); $('biz-hint').classList.toggle('hidden', !on);
+  $('biz-confirm').classList.add('hidden'); $('biz-confirm').innerHTML = '';
+}
+function bizKeep(){ $('f-biz').value = myPro.business_name; bizLock(true); setMsg('msg-save', ''); }
+$('biz-change').onclick = () => {
+  const c = $('biz-confirm'); c.classList.remove('hidden');
+  c.innerHTML = `<b>Changing your business name also changes:</b><ul><li><b>Your web page address.</b> Links you already shared stop working.</li><li><b>Our posts about you.</b> The ones already out keep the old name.</li><li><b>Google.</b> It can take weeks to find your new page.</li></ul>
+    <div class="ad">Your page now: <b>${esc(bizAddr(myPro.business_name))}</b></div><div class="acts"><button type="button" class="y">Keep my name</button><button type="button">Change it anyway</button></div>`;
+  const [keep, go] = c.querySelectorAll('.acts button'); keep.onclick = bizKeep;
+  go.onclick = () => { bizLock(false); bizTyping(); $('f-biz').focus(); };
+};
+function bizTyping(){   // while the name is open for changes
+  if (!editing || !myPro || !myPro.business_name || $('f-biz').readOnly) return;
+  const c = $('biz-confirm'), moves = bizMoves(), had = $('biz-ok') && $('biz-ok').checked;
+  c.classList.remove('hidden');
+  if (!$('biz-new')) { c.innerHTML = '<div class="ad" id="biz-new"></div><label id="biz-tick"><input type="checkbox" id="biz-ok"><span>I understand that links to my old page will stop working.</span></label><div class="acts"><button type="button">Keep my old name</button></div>'; c.querySelector('.acts button').onclick = bizKeep; }
+  $('biz-new').innerHTML = moves ? `Your new page: <b>${esc(bizAddr($('f-biz').value))}</b>` : 'Type the new name. Your page address stays the same so far.';
+  $('biz-tick').style.display = moves ? '' : 'none'; $('biz-ok').checked = moves && !!had;
+}
+$('f-biz').addEventListener('input', bizTyping);
+
 function openSetup(mode){
   const tradeMode = mode === 'trade', isEdit = !!mode;   // false = sign-up, true = Profile, 'trade' = Settings → Trade & licence
   editing = isEdit;
@@ -1366,7 +1399,7 @@ function openSetup(mode){
   renderTradeGrid();
   const nm = myProfile.name || '';
   $('f-name').value = nm.includes('@') ? '' : nm;   // email sign-ups get the email as a name
-  $('f-biz').value = myPro?.business_name || '';
+  $('f-biz').value = myPro?.business_name || ''; bizLock(!!(isEdit && myPro && myPro.business_name));
   $('f-bio').value = (myPro ? myPro.bio : myProfile.helper_bio) || '';
   $('f-radius').value = String(myPro?.service_radius_km || 25);
   if (![...$('f-radius').options].some(o => o.value === $('f-radius').value)) $('f-radius').value = '25';
@@ -1511,6 +1544,7 @@ $('btn-save').onclick = async () => {
   if (!sel.size) return fail('Pick your trade.', $('trade-grid'));
   if (name.length < 2) return fail('Please add your name.', $('f-name'));
   if ($('f-biz').value.trim().length < 2) return fail('Please add your business name.', $('f-biz'));
+  if (bizMoves() && !($('biz-ok') && $('biz-ok').checked)) return fail('Your new business name changes your web page address. Please tick the box under it first.', $('f-biz'));
   if (gpsPending) return fail('Please confirm your GPS address first.', $('loc-confirm'));
   if (!loc) return fail($('fs-where').classList.contains('hidden') ? 'Please update your full business address in Profile first.' : 'Please pick your street or neighbourhood from the suggestions.', $('f-loc'));
   const unit = fmtUnit($('f-unit').value);
@@ -1962,8 +1996,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share-
 const pageSlug = s => (s || '').normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[’'`]/g, '').replace(/&/g, ' and ').toLowerCase()
   .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 70).replace(/-+$/g, '');
 async function myPageUrl(){
-  const go = 'https://yoodle.ca/pros/go/' + me.id, tslug = r => { const k = (r.trades || [])[0], t = TRADES.find(x => x.key === k);
-    return { carpenter: 'framer', finish_carpenter: 'finish-carpenter' }[k] || pageSlug(t && t.label); };
+  const go = 'https://yoodle.ca/pros/go/' + me.id, tslug = r => tradeSlug((r.trades || [])[0]);
   try {
     const q = sb.rpc('get_pros_near', { user_lat: 56.13, user_lng: -106.35, radius_km: 6000, lim: 500 }).select('profile_id,trades,business_name,is_tester');
     const { data, error } = await Promise.race([q, new Promise(r => setTimeout(() => r({ error: 1 }), 4000))]);
