@@ -35,6 +35,10 @@ body.pf-bare #view-main{visibility:hidden} /* Pro's map or Profile is behind: on
 .pf-crew .t{font-size:17px;font-weight:800;margin:4px 0}
 .pf-crew .d{font-size:14px;line-height:1.5;color:#2C4252;overflow-wrap:anywhere}
 .pf-crew button{width:100%;margin-top:12px;padding:13px;border:0;border-radius:var(--radius);background:#1F5FAD;color:#fff;font:inherit;font-size:15px;font-weight:800;cursor:pointer}
+/* computer: Pro's toolbar is on the left. Cards in the middle, the chat bigger */
+body.pf-desk .modal-ov,body.pf-desk .op-ov{align-items:center}
+body.pf-desk .modal-sheet,body.pf-desk .op-sheet{border-radius:24px!important;max-width:560px}
+body.pf-desk #chat-modal .modal-sheet{max-width:760px!important;height:calc(100dvh - 48px)!important;max-height:calc(100dvh - 48px)!important}
 body>.toast{z-index:3000}`;
   document.head.appendChild(s);
 })();
@@ -134,7 +138,7 @@ new MutationObserver(pfCover).observe(document.body,{subtree:true,childList:true
 // ---------- called by Pro ----------
 let _pfReadyGo;const pfReady=new Promise(r=>{_pfReadyGo=r;});
 // Pro's header and menu heights, and the phone's safe areas (a frame doesn't know them)
-window.pfSize=function(o){for(const k in o)document.documentElement.style.setProperty(k,o[k]+'px');};
+window.pfSize=function(o,desk){document.body.classList.toggle('pf-desk',!!desk);for(const k in o)document.documentElement.style.setProperty(k,o[k]+'px');};
 // A button of Pro's menu was tapped: 'browse' | 'myjobs' | 'messages'
 let _pfView=null;
 window.pfShow=function(view='messages'){_pfView=view;if(document.body.classList.contains('pf-on'))_pfGo(view);};

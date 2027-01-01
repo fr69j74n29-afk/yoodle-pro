@@ -2376,12 +2376,12 @@ function chatFrameSize(){
   if (!_cf || !_cf.contentWindow || !_cf.contentWindow.pfSize) return;
   const p = document.createElement('div'); p.style.cssText = 'position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
   document.body.appendChild(p); const c = getComputedStyle(p), sat = parseFloat(c.paddingTop) || 0, sab = parseFloat(c.paddingBottom) || 0; p.remove();
-  _cf.contentWindow.pfSize({ '--pf-top': hdrPx(), '--pf-bottom': n, '--sat': sat, '--sab': sab });
+  _cf.contentWindow.pfSize({ '--pf-top': hdrPx(), '--pf-bottom': n, '--sat': sat, '--sab': sab }, sideBar());
 }
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
   const f = _cf = document.createElement('iframe');
-  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=091611a-8';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
+  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=091611a-9';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
   f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
   _cfWait.unshift(w => w.pfBare(!FRAME_VIEW[currentTab]));
