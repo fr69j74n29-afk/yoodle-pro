@@ -1,0 +1,89 @@
+# Keeps Pro's chats the same as Yoodle's (Roman, 1 Jan 2027). What it does and how to switch it off: .github/chat-sync/README.md
+name: Chats from Yoodle
+
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: chat-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+          path: pro
+      - uses: actions/checkout@v7
+        with:
+          repository: fr69j74n29-afk/yoodle-web
+          ref: main
+          path: web
+          persist-credentials: false
+
+      - name: Is there anything new?
+        id: new
+        run: |
+          ver=$(git -C web rev-parse --short=7 HEAD); title="Chats from Yoodle $ver did not pass"
+          echo "ver=$ver" >> "$GITHUB_OUTPUT"; echo "title=$title" >> "$GITHUB_OUTPUT"
+          if [ "$(gh issue list --state open --limit 100 --json title --jq "[.[] | select(.title == \"$title\")] | length")" != 0 ]; then
+            echo "Yoodle $ver already failed, see the open issue. Waiting for a fix."; exit 0
+          fi
+          echo "try=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Build
+        id: build
+        if: steps.new.outputs.try == 'yes'
+        run: |
+          now=$(sed -n "s/.*'chat\/?v=\([^']*\)'.*/\1/p" pro/index.html | head -1); test -n "$now"
+          node pro/.github/chat-sync/build-chat.mjs web pro "$now"   # same version: shows only real changes
+          if [ -z "$(git -C pro status --porcelain)" ]; then echo "Same as Yoodle already."; exit 0; fi
+          node pro/.github/chat-sync/build-chat.mjs web pro "${{ steps.new.outputs.ver }}"
+          git -C pro diff --stat
+          echo "changed=yes" >> "$GITHUB_OUTPUT"
+
+      - name: Get the test tool
+        if: steps.build.outputs.changed == 'yes'
+        run: pip install --quiet --break-system-packages playwright==1.63.0
+
+      - name: Test
+        id: test
+        if: steps.build.outputs.changed == 'yes'
+        run: bash pro/.github/chat-sync/test.sh pro || { echo "Once more, to be sure"; bash pro/.github/chat-sync/test.sh pro; }
+
+      - name: Publish
+        if: steps.build.outputs.changed == 'yes'
+        working-directory: pro
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add chat index.html; git commit -qm "Chats from Yoodle ${{ steps.new.outputs.ver }}"
+          git push origin HEAD:main
+          # staging gets it too, on top of what is being tried there
+          if git fetch -q origin staging && git checkout -q --detach FETCH_HEAD; then
+            if git merge -q --no-edit main; then git push origin HEAD:staging || echo "::warning::staging changed meanwhile, it gets the chats next time"
+            else git merge --abort; echo "::warning::staging has other changes in the same files: merge main into staging by hand"; fi
+          fi
+          gh workflow run deploy.yml --ref main
+
+      - name: Say that it did not pass
+        # only when Yoodle's code is the reason; a network hiccup just tries again next hour
+        if: failure() && (steps.build.outcome == 'failure' || steps.test.outcome == 'failure')
+        run: |
+          gh issue create --title "${{ steps.new.outputs.title }}" --body "Yoodle's chats changed (yoodle-web ${{ steps.new.outputs.ver }}), and the copy for Yoodle Pro could not be built or did not pass the tests. Pro keeps the chats it has.
+
+          What went wrong: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID
+          What to do: \`.github/chat-sync/README.md\`, \"After a failed update\". It tries again when Yoodle changes or when this issue is closed."
