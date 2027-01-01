@@ -1838,7 +1838,7 @@ function renderDash(){
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
   + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button>' + shareApp + '</div>'
-    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">See the Pro plan</button>' + shareApp + '</div>') + '</section>';
+    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">Activate Pro plan</button>' + shareApp + '</div>') + '</section>';
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
   if ($('dash-share')) $('dash-share').onclick = () => openShare();
