@@ -231,14 +231,13 @@
   .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
   .dc p{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#2C4252} .dc p.warn{color:#8A3C00;font-weight:700}
   .dc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
-  .dc.wide{grid-column:1/-1}
   .so{display:flex;align-items:center;gap:12px;min-height:56px;border-top:1px solid var(--border);font-size:15px;list-style:none} .so>span:first-child{font-size:20px} .so>b{flex:1}
   .so .n,.sp .n{text-align:right;font-size:14.5px;line-height:1.35;color:#2C4252} .so .n b{color:var(--ink)} #dash-social p{margin-bottom:10px}
   summary.so{cursor:pointer} summary.so::-webkit-details-marker{display:none} summary.so::after{content:'›';font-size:22px;font-weight:800;color:#8A3C00;transform:rotate(90deg)} details[open]>summary.so::after{transform:rotate(-90deg)}
   .sp{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0 8px 32px;border-top:1px solid var(--border);font-size:14.5px;color:var(--ink);text-decoration:none} .sp>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere} a.sp>span:first-child{text-decoration:underline}
   .more>summary{min-height:44px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--border);font-weight:800;font-size:14.5px;color:#8A3C00;cursor:pointer;list-style:none} .more>summary::-webkit-details-marker{display:none} .more[open]>summary{display:none}
   .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
-  .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
+  .dc .acts .smallbtn{flex:1 1 auto;min-width:min(130px,100%);white-space:nowrap;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
   .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.top{background:var(--ok)}
   .cmp b{font-size:18px;text-align:right}
@@ -430,7 +429,8 @@
     body.has-nav .map-pane{bottom:46%}
     body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
     body.has-nav .dash-btn{display:none}
-    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))} body.has-nav .dash-g:has(#dash-social){grid-template-columns:repeat(3,minmax(0,1fr))}
+    body.has-nav .dash-g:has(#dash-social details[open]){align-items:start}
     body.has-nav .dash-t{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
@@ -1834,7 +1834,7 @@ function socialCard(){
         + by[k].slice(0, 8).map(row(k)).join('') + (by[k].length > 8 ? `<details class="more"><summary>Show all ${by[k].length} posts</summary>${by[k].slice(8).map(row(k)).join('')}</details>` : '') + '</details>').join('')
       : '<p>No posts in the last 30 days yet. New ones show up here.</p>';
   }
-  return `<section class="dc wide" id="dash-social"><h3>📣 Your Pro social media activity</h3>${h}</section>`;
+  return `<section class="dc" id="dash-social"><h3>Your Pro social media activity</h3>${h}</section>`;
 }
 
 async function loadDash(force){
@@ -1859,13 +1859,13 @@ function renderDash(){
   const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'top']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
     return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(Math.round(r[1]))}</b>`).join('')}</div>`; };
   $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
-  + `<section class="dc"><h3>🌐 Your web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
+  + `<section class="dc"><h3>Your web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short to be discovered by Google, ChatGPT and other search engines. Write at least 60 characters (you have ${bio}).</p>` : ''}
     ${social ? '' : '<p>' + (paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.') + '</p>'}
     <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn${!hid && bio >= 60 ? '' : ' pri'}" id="dash-edit">Edit my info</button>${!hid ? `<button type="button" class="smallbtn${bio < 60 ? '' : ' pri'}" id="dash-share">Share my page</button>`
       : myPro.status === 'pending' ? '' : '<button type="button" class="smallbtn live" id="dash-live">Go live</button>'}</div></section>`
-  + `<section class="dc"><h3>📱 Your profile views in the Yoodle app</h3>`
+  + `<section class="dc"><h3>Your profile views in the Yoodle app</h3>`
   + (d && d.free_avg != null ? `${cmp(d.app, d.free_avg, d.plan_avg)}<p>Views by Yoodle members.${!paid && d.plan_avg != null ? ' Averages are for other pros. Your results may differ.' : ''}</p>`
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
