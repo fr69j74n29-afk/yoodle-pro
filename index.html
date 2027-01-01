@@ -222,7 +222,8 @@
   .dash{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 88px;display:none}
   .dash-on .dash{display:block} .dash-on .dash-btn{z-index:6}
   .dash-in{max-width:528px;margin:0 auto}
-  .dash h2{margin:0;font-size:20px} .dash .per{margin:0 0 12px;font-size:14px;color:#2C4252}
+  .dash-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px} .dash-h .smallbtn{min-height:44px;flex-shrink:0;padding:0 16px}
+  .dash h2{margin:0;font-size:20px} .dash .per{margin:0;font-size:14px;color:#2C4252}
   .dash-g{display:grid;gap:12px}
   .dc{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;min-width:0}
   .dc h3{margin:0 0 6px;font-size:16px}
@@ -422,7 +423,7 @@
     body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
     body.has-nav .dash-btn{display:none}
     body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(3,minmax(0,1fr))}
-    body.has-nav .dash-h{display:flex;align-items:baseline;gap:10px}
+    body.has-nav .dash-t{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
   }
@@ -654,7 +655,7 @@
       <div class="map-msg hidden" id="map-msg"></div>
       <div class="pcardm hidden" id="pcardm"></div>
       </div>
-      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div><div class="dash-g" id="dash-g"></div></div></div>
+      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><div class="dash-t"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div><button type="button" class="smallbtn pri" id="dash-top-share">Share my page</button></div><div class="dash-g" id="dash-g"></div></div></div>
       <button type="button" class="dash-btn" id="dash-btn" aria-expanded="false" aria-controls="dash"></button>
     </div>
 
@@ -759,7 +760,7 @@
 <!-- MY WEB PAGE, inside the app (from the dashboard) -->
 <div id="mypage" class="hidden" role="dialog" aria-modal="true" aria-label="My web page">
   <div class="mp-top"><button id="mp-back" type="button">‹ Back to dashboard</button><button id="mp-share" type="button" class="smallbtn">Share</button></div>
-  <p class="mp-note">This is what customers see. Changes can take 10 minutes to show.</p>
+  <p class="mp-note"><b>Preview:</b> this is what customers see. They tap <b>Message</b> to contact you. Changes can take 10 minutes to show.</p>
   <div class="mp-body" id="mp-body"></div>
 </div>
 <div class="scrim" id="share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
@@ -1873,8 +1874,12 @@ $('mp-back').onclick = closeMyPage; $('mp-share').onclick = () => openShare();
 window.addEventListener('popstate', () => { if (!(history.state && history.state.mypage)) closeMyPage(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share-sheet').classList.contains('open')) closeMyPage(); });
 
+$('dash-top-share').onclick = () => openShare();
+
 // Share my web page (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it. Nothing is sent by Yoodle.
 function openShare(){
+  if (myProfile.is_tester) return toast('Test accounts have no public web page.');
+  if (offHidden()) return toast('Your page is hidden. Customers see it ' + offHidden() + '.');
   const url = 'https://yoodle.ca/pros/go/' + me.id, biz = myPro.business_name || myProfile.name || 'my business';
   const text = `Hi! Here’s ${biz} on Yoodle:`, u = encodeURIComponent(url), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
   $('share-url').textContent = url.replace('https://', '');
