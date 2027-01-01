@@ -237,7 +237,9 @@
   .sp{display:flex;align-items:center;gap:10px;min-height:44px;padding:8px 0 8px 32px;border-top:1px solid var(--border);font-size:14.5px;color:var(--ink);text-decoration:none} .sp>span:first-child{flex:1;min-width:0;overflow-wrap:anywhere} a.sp>span:first-child{text-decoration:underline}
   .more>summary{min-height:44px;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--border);font-weight:800;font-size:14.5px;color:#8A3C00;cursor:pointer;list-style:none} .more>summary::-webkit-details-marker{display:none} .more[open]>summary{display:none}
   .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
-  .dc .acts .smallbtn{flex:1 1 auto;min-width:min(130px,100%);white-space:nowrap;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
+  .dc .acts .smallbtn{flex:1 1 calc(50% - 4px);white-space:nowrap;padding-left:8px;padding-right:8px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
+  .dc .acts .smallbtn.full{flex-basis:100%}
+  @media(max-width:359px){.dc .acts .my{display:none}}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
   .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)} .cmp i.top{background:var(--ok)}
   .cmp b{font-size:18px;text-align:right}
@@ -429,7 +431,9 @@
     body.has-nav .map-pane{bottom:46%}
     body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
     body.has-nav .dash-btn{display:none}
-    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))} body.has-nav .dash-g:has(#dash-social){grid-template-columns:repeat(3,minmax(0,1fr))}
+    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(2,minmax(0,1fr))}
+    @media(min-width:1240px){body.has-nav .dash-g:has(#dash-social){grid-template-columns:repeat(3,minmax(0,1fr))}}
+    @media(max-width:1239px){body.has-nav #dash-social{grid-column:1/-1}}   /* narrower: three don't fit with their buttons */
     body.has-nav .dash-g:has(#dash-social details[open]){align-items:start}
     body.has-nav .dash-t{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings,body.has-nav #mypage{left:var(--side)}
@@ -1826,7 +1830,7 @@ function socialCard(){
   let h;
   if (!so.paid) h = '<p>On the Pro plan, we feature your business on these platforms and list every post here.</p>'
     + ['facebook', 'instagram', 'x'].map(k => `<div class="so">${ic(k)}<span class="n">🔒 Not active</span></div>`).join('')
-    + '<div class="acts"><button type="button" class="smallbtn pri" id="dash-plan2">Activate Pro plan</button></div>';
+    + '<div class="acts"><button type="button" class="smallbtn pri full" id="dash-plan2">Activate Pro plan</button></div>';
   else {
     const by = {}; for (const x of so.posts || []) if (x.p !== 'kijiji') (by[SOCIAL[x.p] ? x.p : 'other'] ||= []).push(x);
     const ks = Object.keys(SOCIAL).filter(k => by[k]);
@@ -1834,7 +1838,7 @@ function socialCard(){
         + by[k].slice(0, 8).map(row(k)).join('') + (by[k].length > 8 ? `<details class="more"><summary>Show all ${by[k].length} posts</summary>${by[k].slice(8).map(row(k)).join('')}</details>` : '') + '</details>').join('')
       : '<p>No posts in the last 30 days yet. New ones show up here.</p>';
   }
-  return `<section class="dc" id="dash-social"><h3>Your Pro social media activity</h3>${h}</section>`;
+  return `<section class="dc" id="dash-social"><h3>Pro social media activity</h3>${h}</section>`;
 }
 
 async function loadDash(force){
@@ -1854,28 +1858,32 @@ function renderDash(){
   const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct\u00a0link' : x.k === 'other' ? 'other\u00a0sites' : x.k}\u00a0${x.n}`).join(' · ') : '';
   const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan;
   const social = socialCard(), open = [...document.querySelectorAll('#dash-social details')].map(x => x.open);
-  const shareApp = hid ? '' : '<button type="button" class="smallbtn" id="dash-share-app">Share my profile</button>';
+  // every card: two buttons on top, a wide one below, so the wide ones line up (Roman, 1 Jan 2027). The wide one on the web card is what helps most now
+  const btn = (id, t, c = '') => `<button type="button" class="smallbtn ${c}" id="${id}"><span>${t}</span></button>`;
+  const edit = c => btn('dash-edit', 'Edit my info', c), shareWeb = c => btn('dash-share', 'Share my page', c), see = page ? btn('dash-page', 'See my page') : '';
+  const web = hid ? (myPro.status === 'pending' ? edit('pri full') : edit() + btn('dash-live', 'Go live', 'live full')) : bio < 60 ? see + shareWeb() + edit('pri full') : see + edit() + shareWeb('pri full');
+  const appBtns = hid ? '' : btn('dash-see-app', 'See <span class="my">my </span>profile') + btn('dash-share-app', 'Share <span class="my">my </span>profile');
   // averages of OTHER pros, without admins and the pro looking. Free pros also see the Pro plan average, paying pros don't (Roman, 1 Jan 2027)
   const cmp = (v, avg, plan) => { const rows = [['Your business', v, 'me'], ['Free plan average', avg, ''], ...(!paid && plan != null ? [['Pro plan average', plan, 'top']] : [])], top = Math.max(1, ...rows.map(r => Number(r[1])));
     return `<div class="cmp">${rows.map(r => `<span>${r[0]}</span><i class="${r[2]}" style="width:${Math.max(2, Math.round(Number(r[1]) / top * 100))}%"></i><b>${num(Math.round(r[1]))}</b>`).join('')}</div>`; };
   $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
-  + `<section class="dc"><h3>Your web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
+  + `<section class="dc"><h3>Web page views on yoodle.ca</h3>${d && d.web_free_avg != null ? cmp(d.web, d.web_free_avg, d.web_plan_avg) + '<p>' : `<div class="big">${n1(d && d.web, 'visit')}</div><p>`}${from ? `From: ${esc(from)}` : ''}</p>
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short to be discovered by Google, ChatGPT and other search engines. Write at least 60 characters (you have ${bio}).</p>` : ''}
     ${social ? '' : '<p>' + (paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.') + '</p>'}
-    <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn${!hid && bio >= 60 ? '' : ' pri'}" id="dash-edit">Edit my info</button>${!hid ? `<button type="button" class="smallbtn${bio < 60 ? '' : ' pri'}" id="dash-share">Share my page</button>`
-      : myPro.status === 'pending' ? '' : '<button type="button" class="smallbtn live" id="dash-live">Go live</button>'}</div></section>`
-  + `<section class="dc"><h3>Your profile views in the Yoodle app</h3>`
+    <div class="acts">${web}</div></section>`
+  + `<section class="dc"><h3>Profile views in the Yoodle app</h3>`
   + (d && d.free_avg != null ? `${cmp(d.app, d.free_avg, d.plan_avg)}<p>Views by Yoodle members.${!paid && d.plan_avg != null ? ' Averages are for other pros. Your results may differ.' : ''}</p>`
     : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
   + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
-  + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button>' + shareApp + '</div>'
-    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">Activate Pro plan</button>' + shareApp + '</div>') + '</section>' + social;
+  + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts">' + appBtns + btn('dash-plan', 'My plan', 'full') + '</div>'
+    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts">' + appBtns + btn('dash-plan', 'Activate Pro plan', 'pri full') + '</div>') + '</section>' + social;
   document.querySelectorAll('#dash-social details').forEach((x, i) => { x.open = !!open[i]; });
   if ($('dash-plan2')) $('dash-plan2').onclick = () => go('plans-card');
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
   if ($('dash-share')) $('dash-share').onclick = () => openShare();
+  if ($('dash-see-app')) $('dash-see-app').onclick = () => { $('pcardm').classList.add('hidden'); chatFrame(w => w.pfPro(me.id)); };   // the card members see in Yoodle, without Contact
   if ($('dash-share-app')) $('dash-share-app').onclick = () => openShare(true);
   if ($('dash-live')) $('dash-live').onclick = async () => { const b = $('dash-live'); b.disabled = true; b.textContent = 'Going live…'; await setListing(true); renderDash(); };
   if ($('dash-page')) $('dash-page').onclick = openMyPage;
