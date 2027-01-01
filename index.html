@@ -222,7 +222,7 @@
   .dash{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 88px;display:none}
   .dash-on .dash{display:block} .dash-on .dash-btn{z-index:6}
   .dash-in{max-width:528px;margin:0 auto}
-  .dash-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px} .dash-h .smallbtn{min-height:44px;flex-shrink:0;padding:0 16px}
+  .dash-h{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
   .dash h2{margin:0;font-size:20px} .dash .per{margin:0;font-size:14px;color:#2C4252}
   .dash-g{display:grid;gap:12px}
   .dc{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;min-width:0}
@@ -230,6 +230,7 @@
   .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
   .dc p{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#2C4252} .dc p.warn{color:#8A3C00;font-weight:700}
   .dc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .dc .acts.up{margin-top:0;padding-top:8px} .smallbtn.live{background:var(--ok);border-color:var(--ok);color:#fff}
   .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
   .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
   .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)}
@@ -655,7 +656,7 @@
       <div class="map-msg hidden" id="map-msg"></div>
       <div class="pcardm hidden" id="pcardm"></div>
       </div>
-      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><div class="dash-t"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div><button type="button" class="smallbtn pri" id="dash-top-share">Share my page</button></div><div class="dash-g" id="dash-g"></div></div></div>
+      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><div class="dash-t"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div></div><div class="dash-g" id="dash-g"></div></div></div>
       <button type="button" class="dash-btn" id="dash-btn" aria-expanded="false" aria-controls="dash"></button>
     </div>
 
@@ -1825,6 +1826,7 @@ function renderDash(){
   + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3><div class="big">${n1(d && d.web, 'visit')}</div>${from ? `<p>From: ${esc(from)}</p>` : ''}
     <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
     ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short for Google. Write at least 60 characters (you have ${bio}).</p>` : ''}
+    <p>${paid ? '<b>You’re on the Pro plan.</b> We feature your business every week in Yoodle’s posts on Facebook, Instagram and X.' : '<b>Want more visits?</b> On the Pro plan, we feature your business every week in Yoodle’s posts on Facebook, Instagram and X.'}</p>
     <div class="acts">${page ? '<button type="button" class="smallbtn" id="dash-page">See my page</button>' : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
   + `<section class="dc"><h3>📱 Your profile in the Yoodle app</h3>`
   + (d && d.avg != null ? `<div class="cmp"><span>You</span>${bar(d.app, 'me')}<b>${num(d.app)}</b><span>Average pro</span>${bar(d.avg, '')}<b>${num(d.avg)}</b></div><p>Views by Yoodle members. The average is for all ${num(d.pros)} pros on Yoodle.</p>`
@@ -1834,12 +1836,15 @@ function renderDash(){
     : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">See the Pro plan</button></div>') + '</section>'
   + `<section class="dc"><h3>⭐ Interest in your business</h3><div>
     <div class="dl"><span>Requests from customers</span><b>${num(d && d.requests)}</b></div>
-    ${d && d.saved ? `<div class="dl"><span>Members who saved you (all time)</span><b>${num(d.saved)}</b></div>` : ''}</div>
-    <p>Send your page to past customers or post it on social media. Each visit is a chance to be contacted.</p>
-    ${page ? '<div class="acts"><button type="button" class="smallbtn pri" id="dash-share">Share my page</button></div>' : ''}</section>`;
+    ${d && d.saved ? `<div class="dl"><span>Members who saved you (all time)</span><b>${num(d.saved)}</b></div>` : ''}</div>`
+    // one button: on → share, paused or expired → Go live (Roman, 1 Jan 2027)
+    + (!hid ? '<div class="acts up"><button type="button" class="smallbtn pri" id="dash-share">Share my page</button></div><p>Send your page to past customers or post it on social media. Each visit is a chance to be contacted.</p>'
+      : myPro.status === 'pending' ? '<p class="warn">Your listing is waiting for approval. You can share your page after that.</p>'
+      : `<div class="acts up"><button type="button" class="smallbtn live" id="dash-live">Go live</button></div><p class="warn">Your listing is ${myPro.visible ? 'expired' : 'paused'}, so customers can’t see you or your page.</p>`) + '</section>';
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
   if ($('dash-share')) $('dash-share').onclick = openShare;
+  if ($('dash-live')) $('dash-live').onclick = async () => { const b = $('dash-live'); b.disabled = true; b.textContent = 'Going live…'; await setListing(true); renderDash(); };
   if ($('dash-page')) $('dash-page').onclick = openMyPage;
   if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
 }
@@ -1873,8 +1878,6 @@ function mpUnwind(n = 0){
 $('mp-back').onclick = closeMyPage; $('mp-share').onclick = () => openShare();
 window.addEventListener('popstate', () => { if (!(history.state && history.state.mypage)) closeMyPage(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('share-sheet').classList.contains('open')) closeMyPage(); });
-
-$('dash-top-share').onclick = () => openShare();
 
 // Share my web page (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it. Nothing is sent by Yoodle.
 function openShare(){
@@ -2661,13 +2664,17 @@ $('btn-pause').onclick = async () => {
     return;
   }
   delete $('btn-pause').dataset.confirm;
+  await setListing(resume);
+};
+async function setListing(resume){
   // pauses/resumes the Pro listing only — the helper listing on yoodle.ca is separate (pros_v2)
   const { error } = await sb.rpc('set_my_pro_listing', { p_visible: resume });
   if (error) return toast('Couldn’t update your listing. Please try again.');
   myPro.visible = resume;
   if (resume && (!myPro.expires_at || new Date(myPro.expires_at) <= new Date())) myPro.expires_at = new Date(Date.now() + PRO_DAYS * 864e5).toISOString();
-  _prosAt = 0; if (_dashAt) renderDash(); renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
-};
+  const mine = proRows.find(r => r.profile_id === me.id); if (mine) { mine.visible = resume; mine.expires_at = myPro.expires_at; }
+  _prosAt = 0; if (_dashAt) renderDash(); if (pmap && mine) renderProPins(); renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
+}
 
 /* ---------- settings (gear in header, same items as yoodle.ca Settings) ---------- */
 function openSettings(){
