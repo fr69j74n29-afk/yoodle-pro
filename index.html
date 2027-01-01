@@ -237,6 +237,7 @@
   .dl b{font-size:20px;color:var(--ink)}
   .sh-link{display:flex;align-items:center;gap:10px;border:1.5px solid var(--border);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}
   .sh-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14.5px;color:#2C4252} .sh-link .smallbtn{min-height:44px;flex-shrink:0}
+  .sh-note{background:#FFF3EA;border:1px solid #F6C9A6;border-radius:12px;padding:12px 14px;margin-bottom:12px;font-size:14.5px;line-height:1.45;color:var(--ink)} .sh-note a{font-weight:800;color:#8A3C00;display:inline-block;padding:4px 0}
   .sh-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .sh-g a,.sh-g button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;text-align:left}
   .pcardm{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(15,42,61,.22);padding:14px 16px}
@@ -754,6 +755,7 @@
     <h2 id="share-title">Share my page</h2>
     <p class="sub" style="color:#2C4252">Send it to customers or post it on social media. Anyone can open it, no account needed.</p>
     <div class="sh-link"><span id="share-url"></span><button type="button" class="smallbtn pri" id="share-copy">Copy link</button></div>
+    <div class="sh-note hidden" id="share-note"><b>For Instagram:</b> your link is copied. Paste it in your bio, or add it to a story with the Link sticker. <a href="https://www.instagram.com/" target="_blank" rel="noopener">Open Instagram</a></div>
     <div class="sh-g" id="share-g"></div>
   </div>
 </div>
@@ -1832,11 +1834,17 @@ function openShare(){
   const url = 'https://yoodle.ca/pros/go/' + me.id, biz = myPro.business_name || myProfile.name || 'my business';
   const text = `Hi! Here’s ${biz} on Yoodle:`, u = encodeURIComponent(url), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
   $('share-url').textContent = url.replace('https://', '');
-  const to = [[phone && '💬', 'Text message', `sms:?&body=${t}%20${u}`], ['📘', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
-    ['🟢', 'WhatsApp', `https://wa.me/?text=${t}%20${u}`], ['💼', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+  // Instagram has no link a website can share to: copy, then paste it there
+  const to = [[phone && '💬', 'Text message', `sms:?&body=${t}%20${u}`], ['🟢', 'WhatsApp', `https://wa.me/?text=${t}%20${u}`],
+    ['📘', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`], ['📷', 'Instagram', ''],
+    [phone && '⚡', 'Messenger', `fb-messenger://share/?link=${u}`], ['🏡', 'Nextdoor', `https://nextdoor.com/sharekit/?source=yoodle&body=${t}%20${u}`],
+    ['💼', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`], ['✖️', 'X', `https://x.com/intent/tweet?text=${t}&url=${u}`],
     ['✉️', 'Email', `mailto:?subject=${encodeURIComponent(biz + ' on Yoodle')}&body=${t}%0A${u}`]];
-  $('share-g').innerHTML = to.filter(x => x[0]).map(x => `<a href="${esc(x[2])}"${/^https/.test(x[2]) ? ' target="_blank" rel="noopener"' : ''}><span aria-hidden="true">${x[0]}</span>${x[1]}</a>`).join('')
+  $('share-g').innerHTML = to.filter(x => x[0]).map(x => x[2] ? `<a href="${esc(x[2])}"${/^https/.test(x[2]) ? ' target="_blank" rel="noopener"' : ''}><span aria-hidden="true">${x[0]}</span>${x[1]}</a>`
+      : `<button type="button" id="share-ig"><span aria-hidden="true">${x[0]}</span>${x[1]}</button>`).join('')
     + (navigator.share ? '<button type="button" id="share-more"><span aria-hidden="true">⋯</span>More apps</button>' : '');
+  $('share-note').classList.add('hidden');
+  $('share-ig').onclick = async () => { await $('share-copy').onclick(); $('share-note').classList.remove('hidden'); $('share-note').scrollIntoView({ block: 'nearest' }); };
   if ($('share-more')) $('share-more').onclick = () => navigator.share({ title: biz + ' on Yoodle', text, url }).catch(() => {});
   $('share-copy').textContent = 'Copy link';
   $('share-copy').onclick = async () => {
