@@ -293,9 +293,10 @@
   .kind-btn{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:1.5px solid var(--border);background:#fff;border-radius:12px;padding:14px;margin:0 0 10px;font:inherit;cursor:pointer;color:var(--ink)}
   .kind-btn .e{font-size:26px;line-height:1}
   .kind-btn b{display:block;font-size:16px}
-  .kind-btn .d{color:var(--ink2);font-size:13.5px}
-  .kind-btn:disabled{opacity:.55;cursor:default}
-  .kind-btn.kind-btn.none{background:#fff;border-color:var(--border)} .kind-btn.none .e{opacity:.45} .kind-btn.none b{color:var(--ink2)}
+  .kind-btn .d{color:#2C4252;font-size:14.5px;line-height:1.35}
+  /* not available: grey box and faded icon, the text stays dark (Roman, 1 Jan 2027) */
+  .kind-btn:disabled{background:var(--bg);color:var(--ink);opacity:1;cursor:default} .kind-btn:disabled .e{opacity:.45}
+  .kind-btn.kind-btn.none{background:var(--bg);border-color:var(--border)} .kind-btn.none .e{opacity:.45}
   /* Available now (26 Nov 2026): Ready to work helpers near the pro */
   .kind-btn.now{border-color:#F2C94C;background:#FFFBEA}
   .kind-btn .cnt{display:inline-block;margin-left:6px;font-size:12px;font-weight:800;color:#8a5a00;background:#FFF1D6;border-radius:999px;padding:1px 8px;vertical-align:middle}
@@ -310,8 +311,9 @@
   .rtw-h .bio{font-size:13.5px;color:var(--ink2);margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .rtw-h .smallbtn{flex:0 0 auto;align-self:center}
   /* Subcontract offers (26 Nov 2026) */
-  .plus-gh{font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+  .plus-gh{font-size:13px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:#2C4252;margin:16px 0 8px}
   .plus-gh.first{margin-top:2px}
+  #plus-sheet .sub{color:#2C4252} #plus-sheet .soon{background:#DDE4EA;color:var(--ink);font-size:12px}
   .kind-btn.subs{border-color:#BFD3F6;background:#F5F9FF}
   .kind-btn .cnt.blue{color:#1F5FAD;background:#E8F0FB}
   .sub-chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 12px;padding-bottom:2px;scrollbar-width:none}
