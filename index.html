@@ -235,6 +235,10 @@
   .cmp b{font-size:18px;text-align:right}
   .dl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:#2C4252} .dl:first-of-type{border-top:0}
   .dl b{font-size:20px;color:var(--ink)}
+  .sh-link{display:flex;align-items:center;gap:10px;border:1.5px solid var(--border);border-radius:12px;padding:8px 8px 8px 14px;margin-bottom:12px}
+  .sh-link span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700;font-size:14.5px;color:#2C4252} .sh-link .smallbtn{min-height:44px;flex-shrink:0}
+  .sh-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .sh-g a,.sh-g button{display:flex;align-items:center;gap:10px;min-height:52px;padding:0 14px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-weight:800;font-size:15px;text-decoration:none;cursor:pointer;text-align:left}
   .pcardm{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(15,42,61,.22);padding:14px 16px}
   .pcardm .x{position:absolute;top:8px;right:10px}
   .pcardm .nm{font-weight:800;font-size:17px;padding-right:28px}
@@ -744,6 +748,15 @@
 </div>
 
 <!-- ===== + menu: what to post (31 Oct 2026) ===== -->
+<div class="scrim" id="share-sheet" role="dialog" aria-modal="true" aria-labelledby="share-title">
+  <div class="sheet">
+    <button class="x" id="share-close" type="button" aria-label="Close">×</button>
+    <h2 id="share-title">Share my page</h2>
+    <p class="sub" style="color:#2C4252">Send it to customers or post it on social media. Anyone can open it, no account needed.</p>
+    <div class="sh-link"><span id="share-url"></span><button type="button" class="smallbtn pri" id="share-copy">Copy link</button></div>
+    <div class="sh-g" id="share-g"></div>
+  </div>
+</div>
 <div class="scrim" id="plus-sheet" role="dialog" aria-modal="true" aria-labelledby="plus-title">
   <div class="sheet">
     <button class="x" id="plus-close" type="button" aria-label="Close">×</button>
@@ -1140,7 +1153,7 @@ function showLanding(){
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
   setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
-  ['plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
+  ['share-sheet','plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
 /* ---------- helpers ---------- */
@@ -1806,13 +1819,34 @@ function renderDash(){
   + `<section class="dc"><h3>⭐ Interest in your business</h3><div>
     <div class="dl"><span>Requests from customers</span><b>${num(d && d.requests)}</b></div>
     ${d && d.saved ? `<div class="dl"><span>Members who saved you (all time)</span><b>${num(d.saved)}</b></div>` : ''}</div>
-    <p>Share your page with past customers. Each visit is a chance to be saved or contacted.</p>
-    ${page ? '<div class="acts"><button type="button" class="smallbtn" id="dash-share">Share my listing</button></div>' : ''}</section>`;
+    <p>Send your page to past customers or post it on social media. Each visit is a chance to be contacted.</p>
+    ${page ? '<div class="acts"><button type="button" class="smallbtn pri" id="dash-share">Share my page</button></div>' : ''}</section>`;
   const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
   $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
-  if ($('dash-share')) $('dash-share').onclick = () => chatFrame(w => w.pfPro(me.id, true));
+  if ($('dash-share')) $('dash-share').onclick = openShare;
   if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
 }
+
+// Share my web page (Roman, 1 Jan 2027): copy the link, or open a text, Facebook and so on with it. Nothing is sent by Yoodle.
+function openShare(){
+  const url = 'https://yoodle.ca/pros/go/' + me.id, biz = myPro.business_name || myProfile.name || 'my business';
+  const text = `Hi! Here’s ${biz} on Yoodle:`, u = encodeURIComponent(url), t = encodeURIComponent(text), phone = matchMedia('(pointer:coarse)').matches;
+  $('share-url').textContent = url.replace('https://', '');
+  const to = [[phone && '💬', 'Text message', `sms:?&body=${t}%20${u}`], ['📘', 'Facebook', `https://www.facebook.com/sharer/sharer.php?u=${u}`],
+    ['🟢', 'WhatsApp', `https://wa.me/?text=${t}%20${u}`], ['💼', 'LinkedIn', `https://www.linkedin.com/sharing/share-offsite/?url=${u}`],
+    ['✉️', 'Email', `mailto:?subject=${encodeURIComponent(biz + ' on Yoodle')}&body=${t}%0A${u}`]];
+  $('share-g').innerHTML = to.filter(x => x[0]).map(x => `<a href="${esc(x[2])}"${/^https/.test(x[2]) ? ' target="_blank" rel="noopener"' : ''}><span aria-hidden="true">${x[0]}</span>${x[1]}</a>`).join('')
+    + (navigator.share ? '<button type="button" id="share-more"><span aria-hidden="true">⋯</span>More apps</button>' : '');
+  if ($('share-more')) $('share-more').onclick = () => navigator.share({ title: biz + ' on Yoodle', text, url }).catch(() => {});
+  $('share-copy').textContent = 'Copy link';
+  $('share-copy').onclick = async () => {
+    let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (_) {
+      const a = document.createElement('textarea'); a.value = url; a.style.cssText = 'position:fixed;top:0;opacity:0;font-size:16px'; $('share-sheet').appendChild(a); a.select(); try { ok = document.execCommand('copy'); } catch (_) {} a.remove(); }
+    $('share-copy').textContent = ok ? 'Copied ✓' : 'Couldn’t copy';
+  };
+  $('share-sheet').classList.add('open');
+}
+$('share-close').onclick = () => $('share-sheet').classList.remove('open');
 
 // My own pin. Another pro's pin opens Yoodle's Pro card, with its bookmark, Share and Contact buttons (chat/pro-frame.js pfPro)
 function showProCard(r, mine){
