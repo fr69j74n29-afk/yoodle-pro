@@ -215,6 +215,26 @@
   .ppin.me{width:46px;height:46px;background:#000;border-color:var(--accent);font-size:21px}
   .ppin.me .you{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);background:#000;color:#fff;font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;white-space:nowrap}
   .ppin.dim{opacity:.55}
+  /* Dashboard (Roman, 1 Jan 2027): on phones a button at the bottom of the map, where yoodle.ca has List; on computers under the map */
+  .map-pane{position:absolute;inset:0}
+  .dash-btn{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);z-index:3;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 22px;border:0;border-radius:999px;background:var(--accent-d);color:#fff;font:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 4px 16px rgba(15,42,61,.3);white-space:nowrap}
+  .dash-btn svg{width:18px;height:18px}
+  .dash{position:absolute;inset:0;z-index:5;background:var(--bg);overflow-y:auto;overscroll-behavior:contain;padding:16px 16px 88px;display:none}
+  .dash-on .dash{display:block} .dash-on .dash-btn{z-index:6}
+  .dash-in{max-width:528px;margin:0 auto}
+  .dash h2{margin:0;font-size:20px} .dash .per{margin:0 0 12px;font-size:14px;color:#2C4252}
+  .dash-g{display:grid;gap:12px}
+  .dc{background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px;display:flex;flex-direction:column;min-width:0}
+  .dc h3{margin:0 0 6px;font-size:16px}
+  .dc .big{font-size:32px;font-weight:800;line-height:1.1} .dc .big small{font-size:15px;font-weight:700;color:#2C4252}
+  .dc p{margin:6px 0 0;font-size:14.5px;line-height:1.45;color:#2C4252} .dc p.warn{color:#8A3C00;font-weight:700}
+  .dc .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-top:14px}
+  .dc .acts .smallbtn{flex:1 1 130px;min-height:44px;text-align:center;text-decoration:none;display:grid;place-items:center}
+  .cmp{display:grid;grid-template-columns:auto 1fr auto;gap:8px 10px;align-items:center;margin-top:4px;font-size:14.5px;font-weight:700}
+  .cmp i{display:block;height:14px;border-radius:7px;background:#9DB0BE;min-width:4px} .cmp i.me{background:var(--accent)}
+  .cmp b{font-size:18px;text-align:right}
+  .dl{display:flex;justify-content:space-between;gap:12px;align-items:baseline;padding:10px 0;border-top:1px solid var(--border);font-size:14.5px;color:#2C4252} .dl:first-of-type{border-top:0}
+  .dl b{font-size:20px;color:var(--ink)}
   .pcardm{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;background:#fff;border-radius:16px;box-shadow:0 6px 24px rgba(15,42,61,.22);padding:14px 16px}
   .pcardm .x{position:absolute;top:8px;right:10px}
   .pcardm .nm{font-weight:800;font-size:17px;padding-right:28px}
@@ -386,6 +406,11 @@
     body.has-nav .bnav button:focus-visible,body.has-nav #hdr-help:focus-visible{outline:3px solid #FF9A4D;outline-offset:2px}
     body.has-nav #v-map{left:var(--side);top:0;bottom:0}
     body.has-nav #chat-frame{left:var(--side);width:calc(100% - var(--side));clip-path:none}
+    body.has-nav .map-pane{bottom:46%}
+    body.has-nav .dash{display:block;top:54%;padding:16px 20px 20px;border-top:1px solid var(--border);z-index:3}
+    body.has-nav .dash-btn{display:none}
+    body.has-nav .dash-in{max-width:1200px} body.has-nav .dash-g{grid-template-columns:repeat(3,minmax(0,1fr))}
+    body.has-nav .dash-h{display:flex;align-items:baseline;gap:10px}
     body.has-nav #settings{left:var(--side)}
     body.has-nav #toast{left:calc(50% + var(--side) / 2);max-width:calc(100% - var(--side) - 32px)}
   }
@@ -608,12 +633,16 @@
 
     <!-- MAP: me + other pros (10 Oct 2026) -->
     <div id="v-map" class="hidden">
+      <div class="map-pane">
       <div id="pmap"></div>
       <div class="map-ring hidden" id="map-ring"></div>
       <div class="map-chip hidden" id="map-chip"></div>
       <button type="button" class="map-home hidden" id="map-home" aria-label="Back to my area" title="Back to my area"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button>
       <div class="map-msg hidden" id="map-msg"></div>
       <div class="pcardm hidden" id="pcardm"></div>
+      </div>
+      <div class="dash" id="dash"><div class="dash-in"><div class="dash-h"><h2>Dashboard</h2><p class="per">Your last 30 days</p></div><div class="dash-g" id="dash-g"></div></div></div>
+      <button type="button" class="dash-btn" id="dash-btn" aria-expanded="false" aria-controls="dash"></button>
     </div>
 
     <!-- ACTIVITY, MESSAGES: Yoodle's own, in #chat-frame -->
@@ -1102,7 +1131,7 @@ function showLanding(){
   $('hdr-btn').classList.remove('hidden'); $('hdr-btn').textContent = 'Sign in';
   $('hdr-help').classList.add('hidden'); $('help-sheet').classList.remove('open');
   closeSettings();
-  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
+  setNav(false); chatFrameStop(); currentTab = null; convs = []; proRows = []; _prosAt = 0; oppData = null; _oppFor = ''; _dash = null; _dashAt = 0; _dashErr = false; _homeAt = null; savedIds = new Set(); _postsAt = 0; rtwRows = []; rtwAt = 0; myPosts = []; myOffers = []; subRows = []; subAt = 0;
   ['plus-sheet','post-sheet','rtw-sheet','off-sheet','sub-sheet'].forEach(id => $(id).classList.remove('open'));
 }
 
@@ -1726,6 +1755,59 @@ function updateChip(){
   $('map-chip').classList.remove('hidden');
 }
 
+// ── Dashboard (Roman, 1 Jan 2027) ──
+// My company page on yoodle.ca (web_hits), my profile in the Yoodle app against the average pro (tap_events), and interest in me.
+// get_my_pro_dashboard() gives only my own numbers and the average of all live pros, never another pro's.
+let _dash = null, _dashAt = 0, _dashErr = false;
+const DASH_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="20" x2="5" y2="12"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="19" y1="20" x2="19" y2="9"/></svg>';
+const MAP_IC = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/></svg>';
+function dashShow(on){   // phone: the dashboard takes the map's place
+  $('v-map').classList.toggle('dash-on', on);
+  $('dash-btn').innerHTML = on ? MAP_IC + 'Map' : DASH_IC + 'Dashboard'; $('dash-btn').setAttribute('aria-expanded', on);
+  if (on) { $('dash').scrollTop = 0; loadDash(); }
+}
+$('dash-btn').onclick = () => dashShow(!$('v-map').classList.contains('dash-on'));
+DESK.addEventListener('change', () => { if (sideBar() && currentTab === 'map') loadDash(); });
+async function loadDash(force){
+  renderDash();
+  if (!force && _dashAt && Date.now() - _dashAt < 600000) return;
+  const who = me && me.id; _dashAt = Date.now();
+  const [r] = await Promise.all([sb.rpc('get_my_pro_dashboard'), loadMyPlan().catch(() => {})]);
+  if (!me || me.id !== who) return;
+  _dashErr = !!(r.error || !r.data); if (_dashErr) _dashAt = 0; else _dash = r.data;
+  renderDash();
+}
+function renderDash(){
+  if (!me || !myPro) return;
+  const d = _dash, num = v => d ? Number(v || 0).toLocaleString('en-CA') : '–', n1 = (v, w) => `${num(v)} <small>${w}${d && Number(v) === 1 ? '' : 's'}</small>`;
+  const hid = offHidden(), bio = (myPro.bio || '').trim().length, page = !hid && !myProfile.is_tester;
+  const from = d ? (d.web_from || []).map(x => `${x.k === 'direct' ? 'direct link' : x.k === 'other' ? 'other sites' : x.k} ${x.n}`).join(' · ') : '';
+  const diff = d ? d.app - d.app_prev : 0, paid = !!_myPlan, top = d ? Math.max(Number(d.app), Number(d.avg) || 0, 1) : 1;
+  const bar = (v, c) => `<i class="${c}" style="width:${Math.max(2, Math.round(Number(v) / top * 100))}%"></i>`;
+  const trade = (myPro.trades || [])[0];
+  $('dash-g').innerHTML = (_dashErr && !d ? '<div class="dc" style="grid-column:1/-1"><p style="margin:0">Your numbers couldn’t load. <button type="button" class="smallbtn" id="dash-retry">Try again</button></p></div>' : '')
+  + `<section class="dc"><h3>🌐 Your web page on yoodle.ca</h3><div class="big">${n1(d && d.web, 'visit')}</div>${from ? `<p>From: ${esc(from)}</p>` : ''}
+    <p>Google, ChatGPT and other search tools read this page to find local pros. The more you tell them about your business, the easier you are to find.</p>
+    ${hid ? `<p class="warn">Your page is hidden. Customers see it ${esc(hid)}.</p>` : bio < 60 ? `<p class="warn">Your description is too short for Google. Write at least 60 characters (you have ${bio}).</p>` : ''}
+    <div class="acts">${page ? `<a class="smallbtn" href="https://yoodle.ca/pros/go/${esc(me.id)}" target="_blank" rel="noopener">See my page</a>` : ''}<button type="button" class="smallbtn pri" id="dash-edit">Edit my info</button></div></section>`
+  + `<section class="dc"><h3>📱 Your profile in the Yoodle app</h3>`
+  + (d && d.avg != null ? `<div class="cmp"><span>You</span>${bar(d.app, 'me')}<b>${num(d.app)}</b><span>Average pro</span>${bar(d.avg, '')}<b>${num(d.avg)}</b></div><p>Views by Yoodle members. The average is for all ${num(d.pros)} pros on Yoodle.</p>`
+    : `<div class="big">${n1(d && d.app, 'view')}</div><p>Views by Yoodle members.</p>`)
+  + (d && diff && d.app_prev ? `<p>${diff > 0 ? '▲ ' + num(diff) + ' more' : '▼ ' + num(-diff) + ' fewer'} than the 30 days before.</p>` : '')
+  + (paid ? '<p><b>You’re on the Pro plan.</b> Your pin is always on the Yoodle map.</p><div class="acts"><button type="button" class="smallbtn" id="dash-plan">My plan</button></div>'
+    : '<p>On Free, members see your pin only when they search for a pro. <b>On the Pro plan it’s always on the Yoodle map.</b></p><div class="acts"><button type="button" class="smallbtn pri" id="dash-plan">See the Pro plan</button></div>') + '</section>'
+  + `<section class="dc"><h3>⭐ Interest in your business</h3><div>
+    <div class="dl"><span>Requests from customers</span><b>${num(d && d.requests)}</b></div>
+    <div class="dl"><span>Searches for “${esc(trade ? tradeOnly(trade) : 'your trade')}” on Yoodle</span><b>${num(d && d.searches)}</b></div>
+    <div class="dl"><span>Members who saved you (all time)</span><b>${num(d && d.saved)}</b></div></div>
+    <p>Share your page with past customers. Each visit is a chance to be saved or contacted.</p>
+    ${page ? '<div class="acts"><button type="button" class="smallbtn" id="dash-share">Share my listing</button></div>' : ''}</section>`;
+  const go = id => { goTab('profile'); setTimeout(() => $(id).scrollIntoView({ behavior: 'smooth', block: id === 'f-bio' ? 'center' : 'start' }), 400); };
+  $('dash-edit').onclick = () => go('f-bio'); $('dash-plan').onclick = () => go('plans-card');
+  if ($('dash-share')) $('dash-share').onclick = () => chatFrame(w => w.pfPro(me.id, true));
+  if ($('dash-retry')) $('dash-retry').onclick = () => loadDash(true);
+}
+
 // My own pin. Another pro's pin opens Yoodle's Pro card, with its bookmark, Share and Contact buttons (chat/pro-frame.js pfPro)
 function showProCard(r, mine){
   const pr = r.pr || {}, verified = !!r.licence_verified_at;
@@ -1753,7 +1835,7 @@ function goTab(t){
   currentTab = t;
   chatFrameShow(t);
   document.querySelectorAll('#bnav button[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  if (t === 'map') { show('v-map'); openMap(); }
+  if (t === 'map') { show('v-map'); dashShow(false); openMap(); if (sideBar()) loadDash(); }
   else if (FRAME_VIEW[t]) show('v-' + t);
   else openSetup(true);   // profile = same form as sign-up + account tools
 }
@@ -2487,7 +2569,7 @@ $('btn-pause').onclick = async () => {
   if (error) return toast('Couldn’t update your listing. Please try again.');
   myPro.visible = resume;
   if (resume && (!myPro.expires_at || new Date(myPro.expires_at) <= new Date())) myPro.expires_at = new Date(Date.now() + PRO_DAYS * 864e5).toISOString();
-  _prosAt = 0; renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
+  _prosAt = 0; if (_dashAt) renderDash(); renderProfileHead(); toast(resume ? 'Your Pro listing is live again ✓' : 'Pro listing paused');
 };
 
 /* ---------- settings (gear in header, same items as yoodle.ca Settings) ---------- */
