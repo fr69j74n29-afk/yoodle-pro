@@ -2863,7 +2863,7 @@ function chatFrameSize(){
 function chatFrameStart(){
   if (_cf || !me || !myPro) return;
   const f = _cf = document.createElement('iframe');
-  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=ef8a465';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
+  f.id = 'chat-frame'; f.title = 'Yoodle'; f.src = BASE + 'chat/?v=39ea454';   // v: set by build-chat.mjs, so a phone never mixes this page with an older /chat/
   f.allow = 'clipboard-write; web-share; camera; geolocation'; f.classList.toggle('on', !!FRAME_VIEW[currentTab]);
   f.onload = () => { if (_cf !== f) return; chatFrameSize(); _cfWait.splice(0).forEach(go => go(f.contentWindow)); };
   _cfWait.unshift(w => w.pfBare(!FRAME_VIEW[currentTab]));
